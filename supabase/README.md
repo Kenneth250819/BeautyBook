@@ -1,0 +1,142 @@
+# Base de datos de BeautyBook
+
+Todo lo de esta carpeta es **SQL para tu proyecto de Supabase**. No se ejecuta
+desde la app: sirve para crear y mantener la base de datos.
+
+```
+supabase/
+└── migrations/
+    └── 20261213000000_initial_schema.sql   ← esquema completo (Etapa 4)
+```
+
+## 1. Crear el esquema
+
+1. Abre tu proyecto en <https://supabase.com/dashboard>.
+2. Entra en **SQL Editor** → **New query**.
+3. Copia el contenido completo de
+   `supabase/migrations/20261213000000_initial_schema.sql`.
+4. Pulsa **Run**.
+5. Debe terminar con `Success. No rows returned`.
+
+El archivo es idempotente: si algo falla y lo vuelves a ejecutar, no duplica
+filas ni rompe lo que ya existe.
+
+### Qué crea
+
+| Tabla | Para qué |
+|---|---|
+| `salons` | Datos del salón (nombre, dirección, teléfono, zona horaria). |
+| `profiles` | Perfil de cada usuario de Auth + su rol (`client` / `admin`). |
+| `services` | Catálogo: nombre, categoría, descripción, precio, duración, imagen. |
+| `business_hours` | Horario semanal de atención (con descanso opcional). |
+| `schedule_blocks` | Días libres, vacaciones y bloqueos puntuales. |
+| `appointments` | Citas: cliente, servicio, inicio, fin, estado y observaciones. |
+
+Además:
+
+- **Roles** con el tipo `app_role` (`client`, `admin`).
+- **Estados de cita** con `appointment_status` (`pending`, `confirmed`,
+  `cancelled`, `completed`, `no_show`).
+- **Restricción anti-solapamiento**: dos citas activas del mismo salón no
+  pueden compartir horario, aunque la app tenga un error.
+- **Cálculo automático de la duración**: `ends_at` se obtiene de
+  `services.duration_minutes`; el cliente no puede falsearla.
+- **Perfil automático** al registrarse un usuario (lo usará la Etapa 5).
+- **Datos iniciales**: el salón BeautyBook, sus 6 servicios y el horario
+  provisional (lunes a sábado, 9:00–18:00; domingo cerrado).
+
+### Seguridad (RLS)
+
+RLS está activado en todas las tablas. Resumen de lo que puede hacer cada rol:
+
+| Tabla | `anon` (sin sesión) | `authenticated` | `admin` |
+|---|---|---|---|
+| `salons` | leer | leer | todo |
+| `services` | leer activos | leer activos | todo |
+| `business_hours` | leer | leer | todo |
+| `schedule_blocks` | leer | leer | todo |
+| `profiles` | — | ver/editar el suyo (no el rol) | ver todos |
+| `appointments` | — | crear y ver las suyas; cancelar | todo |
+
+Las claves públicas (`publishable`/`anon`) solo pueden hacer lo que permitan
+estas políticas. **Nunca** uses en la app una `service_role`/secret key: esa
+clave se salta RLS.
+
+## 2. Comprobar que quedó bien
+
+En el **SQL Editor**:
+
+```sql
+-- Tablas creadas
+select table_name
+from information_schema.tables
+where table_schema = 'public'
+order by table_name;
+
+-- RLS activo en todas
+select relname, relrowsecurity
+from pg_class
+where relnamespace = 'public'::regnamespace
+  and relkind = 'r'
+order by relname;
+
+-- Catálogo inicial
+select name, category, price, duration_minutes
+from public.services
+order by sort_order;
+```
+
+Fuera de la base (REST API), con la clave pública:
+
+```bash
+curl "https://TU_PROYECTO.supabase.co/rest/v1/services?select=name,price&order=sort_order" \
+  -H "apikey: TU_CLAVE_PUBLICA"
+```
+
+Debe devolver los 6 servicios. Si responde `permission denied`, faltan los
+`GRANT`; si responde `[]`, faltan políticas. Ambos ya vienen en el archivo.
+
+> Supabase cachea el esquema unos segundos. Si una tabla recién creada da
+> "Could not find the table … in the schema cache", repite la consulta.
+
+## 3. Conectar la app
+
+1. Copia `.env.example` a `.env.local`.
+2. En Supabase: **Project Settings → API**.
+3. Pega la **Project URL** en `EXPO_PUBLIC_SUPABASE_URL`.
+4. Pega la **Publishable key** (o la **anon key** en proyectos antiguos) en
+   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+5. Reinicia el servidor de Expo (`Ctrl + C` y `npx expo start`).
+
+`.env.local` está en `.gitignore`, así que tus claves no se suben al
+repositorio. Las dos variables son públicas por diseño; la privacidad la
+garantizan las políticas RLS.
+
+El cliente ya está creado en `src/lib/supabase.ts` y se empezará a usar en la
+**Etapa 5**.
+
+## 4. Convertir un usuario en administrador
+
+Los usuarios nuevos siempre entran como `client`. Para ascender a alguien
+(por ejemplo, a la dueña del salón), regístralo primero desde la app y luego
+ejecuta en el SQL Editor:
+
+```sql
+update public.profiles p
+set role = 'admin'
+from auth.users u
+where u.id = p.id
+  and u.email = 'correo@ejemplo.com';
+```
+
+## 5. Tipos de TypeScript (más adelante)
+
+Cuando haya Supabase CLI disponible se pueden generar los tipos reales del
+esquema:
+
+```bash
+npx supabase gen types typescript --project-id TU_PROYECTO > src/lib/database.types.ts
+```
+
+Así la app sabrá exactamente qué columnas existen. Se hará al integrar las
+consultas, no antes.

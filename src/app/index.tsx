@@ -5,38 +5,18 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { AppHeader, Badge, Button, Card, Screen } from '@/components/ui';
 import { BorderWidth, Radius, Spacing } from '@/constants/theme';
+import { SERVICES } from '@/data/services';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
  * Servicios destacados de la portada.
  *
- * Son datos de demostración: el catálogo real (con precios y duración) llega en
- * la Etapa 3, y entonces esta lista se reemplazará por la información guardada
- * en Supabase.
+ * Se toman del catálogo (`src/data/services.ts`) para no duplicar textos:
+ * cuando el catálogo tenga datos reales, la portada se actualiza sola.
  */
-type FeaturedService = {
-  id: string;
-  name: string;
-  description: string;
-};
+const FEATURED_SERVICE_IDS = new Set(['balayage', 'tintes', 'tratamiento-capilar']);
 
-const FEATURED_SERVICES: FeaturedService[] = [
-  {
-    id: 'balayage',
-    name: 'Balayage',
-    description: 'Degradados naturales pintados a mano, con un acabado luminoso.',
-  },
-  {
-    id: 'tintes',
-    name: 'Tintes',
-    description: 'Color a medida: desde un retoque de raíz hasta un cambio completo.',
-  },
-  {
-    id: 'tratamientos',
-    name: 'Tratamientos capilares',
-    description: 'Hidratación y reparación profunda para recuperar suavidad y brillo.',
-  },
-];
+const FEATURED_SERVICES = SERVICES.filter((service) => FEATURED_SERVICE_IDS.has(service.id));
 
 /**
  * Promociones del salón.
