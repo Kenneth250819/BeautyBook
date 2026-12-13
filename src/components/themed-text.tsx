@@ -1,57 +1,51 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import {
+  Fonts,
+  Typography,
+  type ThemeColor,
+  type TypographyVariant,
+} from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+/** Variantes tipográficas disponibles. Los nombres antiguos se mantienen por compatibilidad. */
+export type TextType = TypographyVariant | 'default' | 'link' | 'linkPrimary' | 'code';
+
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: TextType;
   themeColor?: ThemeColor;
+};
+
+/** Los enlaces usan el color de marca automáticamente. */
+const LINK_COLOR: Partial<Record<TextType, ThemeColor>> = {
+  link: 'brand',
+  linkPrimary: 'brand',
 };
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
+  const colorKey = themeColor ?? LINK_COLOR[type] ?? 'text';
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  return <Text style={[styles[type], { color: theme[colorKey] }, style]} {...rest} />;
 }
 
 const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
+  default: Typography.body,
+  display: Typography.display,
+  title: Typography.title,
+  subtitle: Typography.subtitle,
+  body: Typography.body,
+  bodyStrong: Typography.bodyStrong,
+  small: Typography.small,
+  smallBold: Typography.smallBold,
+  caption: Typography.caption,
+  overline: Typography.overline,
+  link: Typography.small,
+  linkPrimary: Typography.smallBold,
   code: {
     fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
     fontSize: 12,
-  },
+    lineHeight: 18,
+    fontWeight: Platform.select({ android: '700' }) ?? '500',
+  } satisfies TextStyle,
 });
