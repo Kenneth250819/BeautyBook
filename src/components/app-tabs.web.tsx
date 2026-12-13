@@ -34,7 +34,7 @@ export default function AppTabs() {
         </TabTrigger>
       </TabList>
 
-      <TabSlot />
+      <TabSlot style={styles.slot} />
     </Tabs>
   );
 }
@@ -81,6 +81,14 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.md,
+  },
+  slot: {
+    // `TabSlot` crea su contenedor con `flexShrink: 0`. Dentro de una columna con
+    // la barra arriba, eso lo hace crecer hasta la altura del contenido y la
+    // página queda recortada (no se puede hacer scroll). Dejándolo encoger, el
+    // ScrollView de cada pantalla recibe la altura disponible y desplaza.
+    flexShrink: 1,
+    minHeight: 0,
   },
   tab: {
     paddingHorizontal: Spacing.lg,
