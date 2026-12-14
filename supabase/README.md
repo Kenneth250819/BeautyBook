@@ -102,20 +102,45 @@ Debe devolver los 6 servicios. Si responde `permission denied`, faltan los
 ## 3. Conectar la app
 
 1. Copia `.env.example` a `.env.local`.
-2. En Supabase: **Project Settings → API**.
+2. En Supabase: **Project Settings → API Keys**.
 3. Pega la **Project URL** en `EXPO_PUBLIC_SUPABASE_URL`.
 4. Pega la **Publishable key** (o la **anon key** en proyectos antiguos) en
-   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. También se acepta el nombre corto
+   `EXPO_PUBLIC_SUPABASE_KEY` que muestra el panel **Connect**.
 5. Reinicia el servidor de Expo (`Ctrl + C` y `npx expo start`).
 
 `.env.local` está en `.gitignore`, así que tus claves no se suben al
 repositorio. Las dos variables son públicas por diseño; la privacidad la
 garantizan las políticas RLS.
 
-El cliente ya está creado en `src/lib/supabase.ts` y se empezará a usar en la
-**Etapa 5**.
+## 4. Configurar los enlaces de los correos (Etapa 5)
 
-## 4. Convertir un usuario en administrador
+El registro, la confirmación de correo y la recuperación de contraseña
+necesitan que Supabase sepa a dónde devolver al usuario.
+
+En el panel de Supabase:
+
+1. **Authentication → URL Configuration**.
+2. **Site URL**: `http://localhost:8081` (mientras desarrollas en local).
+3. **Redirect URLs** (añade las dos):
+   - `http://localhost:8081/**`
+   - `beautybook://**`
+
+`beautybook` es el esquema definido en `app.json` (`"scheme": "beautybook"`).
+Cuando publiques la app, añade también la URL real de tu web.
+
+### Confirmación de correo
+
+Por defecto Supabase exige confirmar el correo antes de iniciar sesión. Si
+quieres probar el registro sin esperar al correo:
+
+- **Authentication → Sign In / Providers → Email** → desactiva
+  **Confirm email** (solo para desarrollo).
+
+Con la confirmación activada, la app avisa de que revise la bandeja de entrada
+y el enlace del correo abre `/cuenta` para completar el acceso.
+
+## 5. Convertir un usuario en administrador
 
 Los usuarios nuevos siempre entran como `client`. Para ascender a alguien
 (por ejemplo, a la dueña del salón), regístralo primero desde la app y luego
@@ -129,7 +154,7 @@ where u.id = p.id
   and u.email = 'correo@ejemplo.com';
 ```
 
-## 5. Tipos de TypeScript (más adelante)
+## 6. Tipos de TypeScript (más adelante)
 
 Cuando haya Supabase CLI disponible se pueden generar los tipos reales del
 esquema:

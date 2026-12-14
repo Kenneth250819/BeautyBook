@@ -33,3 +33,34 @@ export function formatDuration(minutes: number) {
 
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
+
+const MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+] as const;
+
+/**
+ * `2026-12-13T...` → `diciembre de 2026`.
+ *
+ * Devuelve `null` si la fecha no es válida, para que quien lo use decida qué
+ * mostrar en su lugar.
+ */
+export function formatMonthYear(value: string | Date | null | undefined) {
+  if (!value) return null;
+
+  const date = typeof value === 'string' ? new Date(value) : value;
+
+  if (Number.isNaN(date.getTime())) return null;
+
+  return `${MONTHS[date.getMonth()]} de ${date.getFullYear()}`;
+}

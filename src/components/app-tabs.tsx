@@ -37,6 +37,14 @@ export default function AppTabs() {
           md="content_cut"
         />
       </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="cuenta">
+        <NativeTabs.Trigger.Label>Cuenta</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'person', selected: 'person.fill' }}
+          md="person"
+        />
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }

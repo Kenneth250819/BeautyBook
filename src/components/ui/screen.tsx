@@ -60,6 +60,9 @@ export function Screen({
           contentContainerStyle={{ paddingBottom: bottom }}
           // Evita que iOS sume sus propios márgenes y se dupliquen los espacios.
           contentInsetAdjustmentBehavior="never"
+          // Los formularios de acceso necesitan pulsar un botón con el teclado abierto.
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}>
           {content}
         </ScrollView>

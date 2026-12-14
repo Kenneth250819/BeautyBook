@@ -1,7 +1,7 @@
-import 'expo-sqlite/localStorage/install';
+import './supabase-storage';
 
 import { createClient } from '@supabase/supabase-js';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 /**
  * Cliente de Supabase.
@@ -18,26 +18,61 @@ import { AppState } from 'react-native';
  * / secret key: esas claves se saltan RLS por completo.
  */
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '');
 
 const supabaseKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
+  // Algunos ejemplos del panel de Supabase usan este nombre más corto.
+  process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
 if (!supabaseUrl || !supabaseKey) {
   throw new Error(
     'Falta configurar Supabase. Copia .env.example a .env.local y rellena ' +
-      'EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ' +
-      '(o EXPO_PUBLIC_SUPABASE_ANON_KEY en proyectos antiguos).'
+      'EXPO_PUBLIC_SUPABASE_URL y la clave pública ' +
+      '(EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY; también se aceptan ' +
+      'EXPO_PUBLIC_SUPABASE_ANON_KEY y EXPO_PUBLIC_SUPABASE_KEY).'
   );
 }
 
+/**
+ * Al generar la versión web, Expo renderiza las pantallas en el servidor,
+ * donde no existe `localStorage`. En ese caso usamos memoria temporal; en el
+ * navegador y en el móvil se usa el almacenamiento real.
+ */
+const memoryStorage = new Map<string, string>();
+
+const authStorage = {
+  getItem(key: string) {
+    if (typeof localStorage === 'undefined') {
+      return memoryStorage.get(key) ?? null;
+    }
+    return localStorage.getItem(key);
+  },
+  setItem(key: string, value: string) {
+    if (typeof localStorage === 'undefined') {
+      memoryStorage.set(key, value);
+      return;
+    }
+    localStorage.setItem(key, value);
+  },
+  removeItem(key: string) {
+    if (typeof localStorage === 'undefined') {
+      memoryStorage.delete(key);
+      return;
+    }
+    localStorage.removeItem(key);
+  },
+};
+
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
-    storage: localStorage,
+    storage: authStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false,
+    // En web, Supabase lee el enlace de recuperación de la URL.
+    // En móvil lo gestionamos a mano (ver `auth-provider.tsx`).
+    detectSessionInUrl: Platform.OS === 'web',
   },
 });
 
@@ -45,10 +80,12 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
  * En Android/iOS el refresco automático del token sigue corriendo en segundo
  * plano. Lo pausamos cuando la app no está visible para no gastar batería.
  */
-AppState.addEventListener('change', (state) => {
-  if (state === 'active') {
-    supabase.auth.startAutoRefresh();
-  } else {
-    supabase.auth.stopAutoRefresh();
-  }
-});
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') {
+      supabase.auth.startAutoRefresh();
+    } else {
+      supabase.auth.stopAutoRefresh();
+    }
+  });
+}
