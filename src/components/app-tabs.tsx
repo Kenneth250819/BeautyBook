@@ -46,6 +46,14 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="mis-citas">
+        <NativeTabs.Trigger.Label>Mis citas</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'clock', selected: 'clock.fill' }}
+          md="schedule"
+        />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="cuenta">
         <NativeTabs.Trigger.Label>Cuenta</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

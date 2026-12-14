@@ -1,4 +1,4 @@
-# Base de datos de BeautyBook
+﻿# Base de datos de BeautyBook
 
 Todo lo de esta carpeta es **SQL para tu proyecto de Supabase**. No se ejecuta
 desde la app: sirve para crear y mantener la base de datos.
@@ -6,8 +6,9 @@ desde la app: sirve para crear y mantener la base de datos.
 ```
 supabase/
 └── migrations/
-    ├── 20261213000000_initial_schema.sql       ← esquema completo (Etapa 4)
-    └── 20261213120000_booking_functions.sql    ← disponibilidad y reservas (Etapa 6)
+    ├── 20261213000000_initial_schema.sql              ← esquema completo (Etapa 4)
+    ├── 20261213120000_booking_functions.sql           ← disponibilidad y reservas (Etapa 6)
+    └── 20261213130000_appointment_change_request.sql  ← solicitud de cambio de cita (Etapa 7)
 ```
 
 ## 1. Crear el esquema
@@ -19,88 +20,65 @@ supabase/
 4. Pulsa **Run**.
 5. Debe terminar con `Success. No rows returned`.
 
-Después, en una consulta nueva, ejecuta
-`supabase/migrations/20261213120000_booking_functions.sql` **en ese orden**.
-Ese segundo archivo añade las funciones que calculan la disponibilidad y crean
-las citas. No borra nada: solo crea o reemplaza funciones.
+Después, en consultas nuevas, ejecuta estos archivos **en este orden**:
+- `supabase/migrations/20261213120000_booking_functions.sql` (disponibilidad y reservas).
+- `supabase/migrations/20261213130000_appointment_change_request.sql` (permite pedir cambio de cita desde "Mis citas").
 
-Ambos archivos son idempotentes: si algo falla y los vuelves a ejecutar, no
-duplican filas ni rompen lo que ya existe.
+No borran nada: solo crean o reemplazan funciones. Son idempotentes: si algo falla y los vuelves a ejecutar, no duplican filas ni rompen lo que ya existe.
 
-### Qué crea
+## 2. Crear el archivo local de entorno
 
-| Tabla | Para qué |
-|---|---|
-| `salons` | Datos del salón (nombre, dirección, teléfono, zona horaria). |
-| `profiles` | Perfil de cada usuario de Auth + su rol (`client` / `admin`). |
-| `services` | Catálogo: nombre, categoría, descripción, precio, duración, imagen. |
-| `business_hours` | Horario semanal de atención (con descanso opcional). |
-| `schedule_blocks` | Días libres, vacaciones y bloqueos puntuales. |
-| `appointments` | Citas: cliente, servicio, inicio, fin, estado y observaciones. |
+En la raíz del proyecto:
 
-Además:
+```bash
+cp .env.example .env.local
+```
 
-- **Roles** con el tipo `app_role` (`client`, `admin`).
-- **Estados de cita** con `appointment_status` (`pending`, `confirmed`,
-  `cancelled`, `completed`, `no_show`).
-- **Restricción anti-solapamiento**: dos citas activas del mismo salón no
-  pueden compartir horario, aunque la app tenga un error.
-- **Cálculo automático de la duración**: `ends_at` se obtiene de
-  `services.duration_minutes`; el cliente no puede falsearla.
-- **Perfil automático** al registrarse un usuario (lo usará la Etapa 5).
-- **Datos iniciales**: el salón BeautyBook, sus 6 servicios y el horario
-  provisional (lunes a sábado, 9:00–18:00; domingo cerrado).
+Luego rellena en `.env.local`:
 
-### Funciones de reservas (Etapa 6)
+- `EXPO_PUBLIC_SUPABASE_URL`: la URL de tu proyecto.
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: la clave pública/publishable (también se aceptan `EXPO_PUBLIC_SUPABASE_ANON_KEY` o `EXPO_PUBLIC_SUPABASE_KEY`).
 
-| Función | Para qué |
-|---|---|
-| `get_available_slots(service_id, from, days)` | Devuelve los huecos libres de un servicio respetando horario, descanso, bloqueos y citas existentes. |
-| `book_appointment(service_id, starts_at, notes)` | Crea la cita pendiente después de volver a validar el hueco en el servidor. |
+Dónde encontrarlas: en el dashboard, **Project Settings** → **Data API** (URL) y **API Keys** / **Connect** (clave publishable/anon).
 
-`get_available_slots` trabaja en la zona horaria del salón
-(`America/Costa_Rica`), no en la del teléfono. Devuelve todos los días del
-rango, con `starts_at` nulo cuando el día está cerrado o completo.
+> No uses `service_role` ni la clave secreta en la app. Esa clave se salta RLS.
 
-`book_appointment` se ejecuta con la identidad del usuario, así que las reglas
-RLS de `appointments` siguen aplicándose. Si dos personas confirman la misma
-hora a la vez, la restricción `appointments_no_overlap` rechaza la segunda.
+## 2.1 Configurar autenticación (Etapa 5)
 
-### Seguridad (RLS)
+En el dashboard de Supabase, entra en **Authentication**:
 
-RLS está activado en todas las tablas. Resumen de lo que puede hacer cada rol:
+1. **URL Configuration**
+   - **Site URL**: `http://localhost:8081` (desarrollo web).
+   - **Redirect URLs**: añade `http://localhost:8081/**` y `beautybook://**`.
+2. **Sign In / Providers → Email**
+   - Para probar registro sin esperar correo: desactiva temporalmente **Confirm email**.
+   - Para probar recuperación de contraseña: actívala y usa un correo real.
 
-| Tabla | `anon` (sin sesión) | `authenticated` | `admin` |
-|---|---|---|---|
-| `salons` | leer | leer | todo |
-| `services` | leer activos | leer activos | todo |
-| `business_hours` | leer | leer | todo |
-| `schedule_blocks` | leer | leer | todo |
-| `profiles` | — | ver/editar el suyo (no el rol) | ver todos |
-| `appointments` | — | crear y ver las suyas; cancelar | todo |
+Los enlaces de recuperación abren `beautybook://cuenta` en la app móvil.
 
-Las claves públicas (`publishable`/`anon`) solo pueden hacer lo que permitan
-estas políticas. **Nunca** uses en la app una `service_role`/secret key: esa
-clave se salta RLS.
+## 3. Verificar desde la app
 
-## 2. Comprobar que quedó bien
+```bash
+npx expo start
+```
 
-En el **SQL Editor**:
+La app ya tiene el cliente listo en `src/lib/supabase.ts`. Más adelante lo
+usaremos para leer servicios reales y guardar citas.
+
+## 4. Verificar en Supabase
+
+En el **Table Editor** deberías ver las tablas:
+
+- `salons`
+- `profiles`
+- `services`
+- `business_hours`
+- `schedule_blocks`
+- `appointments`
+
+También puedes comprobar los datos iniciales en el SQL Editor:
 
 ```sql
--- Tablas creadas
-select table_name
-from information_schema.tables
-where table_schema = 'public'
-order by table_name;
-
--- RLS activo en todas
-select relname, relrowsecurity
-from pg_class
-where relnamespace = 'public'::regnamespace
-  and relkind = 'r'
-order by relname;
-
 -- Catálogo inicial
 select name, category, price, duration_minutes
 from public.services
@@ -128,82 +106,53 @@ where starts_at is not null
 order by starts_at;
 ```
 
-Fuera de la base (REST API), con la clave pública:
+## 5. Qué crea el esquema
 
-```bash
-curl "https://TU_PROYECTO.supabase.co/rest/v1/services?select=name,price&order=sort_order" \
-  -H "apikey: TU_CLAVE_PUBLICA"
-```
+- **Tipos**: `appointment_status`, `service_category`.
+- **Tablas**: salón, perfiles, servicios, horarios, bloqueos y citas.
+- **Seguridad**: RLS en todas las tablas y políticas separadas.
+- **Integridad**:
+  - `profiles.role` solo admite `client` o `admin`.
+  - un cliente no puede cambiar su propio rol.
+  - `updated_at` se actualiza solo.
+  - se crea un perfil automático al registrarse un usuario en Auth.
+  - las citas calculan `ends_at` según la duración del servicio.
+  - no se permiten citas que terminen antes de empezar.
+  - no se permiten citas en el pasado.
+  - se bloquean citas sobre servicios inactivos.
+  - no se permiten citas solapadas en el mismo salón (excepto las canceladas).
+  - un cliente solo puede cancelar sus citas (no moverlas ni editarlas).
 
-Debe devolver los 6 servicios. Si responde `permission denied`, faltan los
-`GRANT`; si responde `[]`, faltan políticas. Ambos ya vienen en el archivo.
+## 6. Datos iniciales (semilla)
 
-> Supabase cachea el esquema unos segundos. Si una tabla recién creada da
-> "Could not find the table … in the schema cache", repite la consulta.
+Incluye:
 
-## 3. Conectar la app
+- 1 salón: **BeautyBook**.
+- 6 servicios: Tintes, Balayage, Mechas, Corte, Tratamiento capilar, Alisado.
+- Horario provisional: lunes a sábado, 9:00–18:00. Domingo cerrado.
 
-1. Copia `.env.example` a `.env.local`.
-2. En Supabase: **Project Settings → API Keys**.
-3. Pega la **Project URL** en `EXPO_PUBLIC_SUPABASE_URL`.
-4. Pega la **Publishable key** (o la **anon key** en proyectos antiguos) en
-   `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. También se acepta el nombre corto
-   `EXPO_PUBLIC_SUPABASE_KEY` que muestra el panel **Connect**.
-5. Reinicia el servidor de Expo (`Ctrl + C` y `npx expo start`).
+Los precios y el horario son provisionales y se podrán editar más adelante.
 
-`.env.local` está en `.gitignore`, así que tus claves no se suben al
-repositorio. Las dos variables son públicas por diseño; la privacidad la
-garantizan las políticas RLS.
+## 7. Probar la seguridad (recomendado)
 
-## 4. Configurar los enlaces de los correos (Etapa 5)
-
-El registro, la confirmación de correo y la recuperación de contraseña
-necesitan que Supabase sepa a dónde devolver al usuario.
-
-En el panel de Supabase:
-
-1. **Authentication → URL Configuration**.
-2. **Site URL**: `http://localhost:8081` (mientras desarrollas en local).
-3. **Redirect URLs** (añade las dos):
-   - `http://localhost:8081/**`
-   - `beautybook://**`
-
-`beautybook` es el esquema definido en `app.json` (`"scheme": "beautybook"`).
-Cuando publiques la app, añade también la URL real de tu web.
-
-### Confirmación de correo
-
-Por defecto Supabase exige confirmar el correo antes de iniciar sesión. Si
-quieres probar el registro sin esperar al correo:
-
-- **Authentication → Sign In / Providers → Email** → desactiva
-  **Confirm email** (solo para desarrollo).
-
-Con la confirmación activada, la app avisa de que revise la bandeja de entrada
-y el enlace del correo abre `/cuenta` para completar el acceso.
-
-## 5. Convertir un usuario en administrador
-
-Los usuarios nuevos siempre entran como `client`. Para ascender a alguien
-(por ejemplo, a la dueña del salón), regístralo primero desde la app y luego
-ejecuta en el SQL Editor:
+En el SQL Editor, con el rol `anon`:
 
 ```sql
-update public.profiles p
-set role = 'admin'
-from auth.users u
-where u.id = p.id
-  and u.email = 'correo@ejemplo.com';
+set local role anon;
+
+-- Debe devolver filas (catálogo público)
+select name from public.services;
+
+-- Debe devolver 0 filas (no hay usuario autenticado)
+select * from public.appointments;
 ```
 
-## 6. Tipos de TypeScript (más adelante)
+Luego verifica que un usuario autenticado solo ve sus propias citas y que no
+puede cambiar su `role` en `profiles`.
 
-Cuando haya Supabase CLI disponible se pueden generar los tipos reales del
-esquema:
+## 8. Nota sobre el anti-solapamiento
 
-```bash
-npx supabase gen types typescript --project-id TU_PROYECTO > src/lib/database.types.ts
-```
-
-Así la app sabrá exactamente qué columnas existen. Se hará al integrar las
-consultas, no antes.
+La regla “no dos citas al mismo tiempo” usa una restricción `EXCLUDE` con
+`btree_gist`. El esquema crea la extensión `btree_gist` si no existe. Si tu
+proyecto no la permite, el SQL fallará en esa línea: avísame y lo cambio por
+una validación equivalente con trigger/función.

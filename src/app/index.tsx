@@ -141,20 +141,29 @@ export default function HomeScreen() {
         <Card variant="soft" style={styles.reservations}>
           <View style={styles.reservationsHeader}>
             <ThemedText type="bodyStrong">Mis reservas</ThemedText>
-            <Badge label="Próximamente" />
+            <Badge label="Disponible" />
           </View>
 
           <ThemedText type="small" themeColor="textSecondary">
-            Ya puedes reservar tu cita en pocos pasos. Muy pronto podrás consultar aquí tus próximas
-            citas y pedir cambios o cancelaciones.
+            Ya puedes reservar tu cita y consultar aquí tus próximas citas, tu historial y pedir
+            cambios o cancelaciones.
           </ThemedText>
 
-          <Button
-            label="Reservar una cita"
-            size="sm"
-            onPress={() => router.push('/reservar')}
-            style={styles.reservationsButton}
-          />
+          <View style={styles.heroActions}>
+            <Button
+              label="Ver mis citas"
+              size="sm"
+              onPress={() => router.push('/mis-citas')}
+              style={styles.reservationsButton}
+            />
+            <Button
+              label="Reservar una cita"
+              size="sm"
+              variant="secondary"
+              onPress={() => router.push('/reservar')}
+              style={styles.reservationsButton}
+            />
+          </View>
         </Card>
       </Section>
 

@@ -139,6 +139,65 @@ export function formatTime(value: string) {
 }
 
 /**
+ * Convierte una marca de tiempo ISO a la hora del salón (Costa Rica, UTC-6, sin DST).
+ * Devuelve "HH:MM" para poder reutilizar formatTime().
+ */
+function toSalonHHMM(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+
+  // Costa Rica no usa horario de verano: siempre UTC-6.
+  const totalMinutes = date.getUTCHours() * 60 + date.getUTCMinutes() - 6 * 60;
+  const normalized = ((totalMinutes % (24 * 60)) + 24 * 60) % (24 * 60);
+  const hours = Math.floor(normalized / 60);
+  const minutes = normalized % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+/** Hora de una cita (ISO) mostrada en hora del salón. */
+export function formatAppointmentTime(value: string) {
+  const hhmm = toSalonHHMM(value);
+  return hhmm ? formatTime(hhmm) : value;
+}
+
+/** Fecha de una cita (ISO) en la zona del salón (Costa Rica, UTC-6). */
+export function formatAppointmentDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  // Ajustamos a UTC-6 para obtener el día correcto del salón.
+  const shifted = new Date(date.getTime() - 6 * 60 * 60 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = shifted.getUTCMonth();
+  const d = shifted.getUTCDate();
+  return `${WEEKDAYS[new Date(Date.UTC(y, m, d)).getUTCDay()]} ${d} de ${MONTHS[m]} de ${y}`;
+}
+
+/** "YYYY-MM-DD" de una cita en la zona del salón. */
+export function appointmentDateKey(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 10);
+  const shifted = new Date(date.getTime() - 6 * 60 * 60 * 1000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Marca de tiempo ISO → `lunes 14 de diciembre de 2026, 9:30 a. m.` (hora del salón).
+ */
+export function formatDateTime(value: string | Date | null | undefined) {
+  if (!value) return null;
+
+  const iso = typeof value === 'string' ? value : value.toISOString();
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+
+  return `${formatAppointmentDate(iso)}, ${formatAppointmentTime(iso)}`;
+}
+
+/**
  * `2026-12-13T...` → `diciembre de 2026`.
  *
  * Devuelve `null` si la fecha no es válida, para que quien lo use decida qué
