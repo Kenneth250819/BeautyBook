@@ -38,6 +38,14 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="reservar">
+        <NativeTabs.Trigger.Label>Reservar</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'calendar', selected: 'calendar' }}
+          md="calendar_month"
+        />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="cuenta">
         <NativeTabs.Trigger.Label>Cuenta</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

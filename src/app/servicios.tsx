@@ -1,29 +1,113 @@
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ServiceCard } from '@/components/service-card';
 import { ThemedText } from '@/components/themed-text';
-import { AppHeader, Badge, Screen } from '@/components/ui';
+import { AppHeader, Button, Notice, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { IS_DEMO_DATA, SERVICES } from '@/data/services';
+import type { Service } from '@/data/services';
+import { useTheme } from '@/hooks/use-theme';
+import { fetchServices } from '@/lib/services';
 
 export default function ServicesScreen() {
+  const theme = useTheme();
+  const [services, setServices] = useState<Service[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadServices = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const result = await fetchServices();
+
+    setLoading(false);
+
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+
+    setServices(result.services);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchServices()
+      .then((result) => {
+        if (!active) return;
+
+        setLoading(false);
+
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+
+        setServices(result.services);
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoading(false);
+        setError('No se pudieron cargar los servicios. Inténtalo de nuevo.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <Screen>
       <AppHeader eyebrow="Catálogo" title="Servicios" />
 
       <View style={styles.intro}>
-        {IS_DEMO_DATA ? <Badge label="Datos de ejemplo" tone="neutral" /> : null}
-
         <ThemedText themeColor="textSecondary">
-          {IS_DEMO_DATA
-            ? 'Los servicios, precios y duraciones que ves son de demostración: sirven para construir la pantalla. Pronto llegarán los datos reales del salón junto con las fotografías.'
-            : 'Consulta el precio y la duración estimada de cada servicio antes de reservar.'}
+          Consulta el precio y la duración estimada de cada servicio antes de reservar. Los horarios
+          disponibles se calculan con el horario real del salón.
         </ThemedText>
+
+        <Button
+          label="Reservar cita"
+          onPress={() => router.push('/reservar')}
+          style={styles.cta}
+        />
       </View>
 
+      {loading ? (
+        <View style={styles.status}>
+          <ActivityIndicator color={theme.brand} />
+          <ThemedText type="small" themeColor="textSecondary">
+            Cargando servicios…
+          </ThemedText>
+        </View>
+      ) : null}
+
+      {error ? (
+        <View style={styles.status}>
+          <Notice tone="danger">{error}</Notice>
+          <Button label="Reintentar" variant="secondary" size="sm" onPress={loadServices} />
+        </View>
+      ) : null}
+
+      {!loading && !error && services.length === 0 ? (
+        <View style={styles.status}>
+          <Notice tone="info">
+            Todavía no hay servicios publicados. Vuelve a intentarlo más tarde.
+          </Notice>
+        </View>
+      ) : null}
+
       <View style={styles.grid}>
-        {SERVICES.map((service) => (
-          <ServiceCard key={service.id} service={service} style={styles.card} />
+        {services.map((service) => (
+          <ServiceCard
+            key={service.id}
+            service={service}
+            onBook={() => router.push({ pathname: '/reservar', params: { servicio: service.id } })}
+            style={styles.card}
+          />
         ))}
       </View>
     </Screen>
@@ -33,7 +117,15 @@ export default function ServicesScreen() {
 const styles = StyleSheet.create({
   intro: {
     marginTop: Spacing.xl,
-    gap: Spacing.sm,
+    gap: Spacing.md,
+  },
+  cta: {
+    alignSelf: 'flex-start',
+  },
+  status: {
+    marginTop: Spacing.xl,
+    gap: Spacing.md,
+    alignItems: 'flex-start',
   },
   grid: {
     marginTop: Spacing.xl,

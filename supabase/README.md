@@ -6,7 +6,8 @@ desde la app: sirve para crear y mantener la base de datos.
 ```
 supabase/
 └── migrations/
-    └── 20261213000000_initial_schema.sql   ← esquema completo (Etapa 4)
+    ├── 20261213000000_initial_schema.sql       ← esquema completo (Etapa 4)
+    └── 20261213120000_booking_functions.sql    ← disponibilidad y reservas (Etapa 6)
 ```
 
 ## 1. Crear el esquema
@@ -18,8 +19,13 @@ supabase/
 4. Pulsa **Run**.
 5. Debe terminar con `Success. No rows returned`.
 
-El archivo es idempotente: si algo falla y lo vuelves a ejecutar, no duplica
-filas ni rompe lo que ya existe.
+Después, en una consulta nueva, ejecuta
+`supabase/migrations/20261213120000_booking_functions.sql` **en ese orden**.
+Ese segundo archivo añade las funciones que calculan la disponibilidad y crean
+las citas. No borra nada: solo crea o reemplaza funciones.
+
+Ambos archivos son idempotentes: si algo falla y los vuelves a ejecutar, no
+duplican filas ni rompen lo que ya existe.
 
 ### Qué crea
 
@@ -44,6 +50,21 @@ Además:
 - **Perfil automático** al registrarse un usuario (lo usará la Etapa 5).
 - **Datos iniciales**: el salón BeautyBook, sus 6 servicios y el horario
   provisional (lunes a sábado, 9:00–18:00; domingo cerrado).
+
+### Funciones de reservas (Etapa 6)
+
+| Función | Para qué |
+|---|---|
+| `get_available_slots(service_id, from, days)` | Devuelve los huecos libres de un servicio respetando horario, descanso, bloqueos y citas existentes. |
+| `book_appointment(service_id, starts_at, notes)` | Crea la cita pendiente después de volver a validar el hueco en el servidor. |
+
+`get_available_slots` trabaja en la zona horaria del salón
+(`America/Costa_Rica`), no en la del teléfono. Devuelve todos los días del
+rango, con `starts_at` nulo cuando el día está cerrado o completo.
+
+`book_appointment` se ejecuta con la identidad del usuario, así que las reglas
+RLS de `appointments` siguen aplicándose. Si dos personas confirman la misma
+hora a la vez, la restricción `appointments_no_overlap` rechaza la segunda.
 
 ### Seguridad (RLS)
 
@@ -84,6 +105,27 @@ order by relname;
 select name, category, price, duration_minutes
 from public.services
 order by sort_order;
+
+-- Funciones de reservas instaladas (deben aparecer dos filas)
+select proname
+from pg_proc
+where pronamespace = 'public'::regnamespace
+  and proname in ('get_available_slots', 'book_appointment')
+order by proname;
+```
+
+Para ver la disponibilidad de un servicio (sustituye el UUID por uno de tu
+tabla `services`; lo puedes obtener con `select id, name from public.services`):
+
+```sql
+select day, starts_local, starts_at
+from public.get_available_slots(
+  (select id from public.services where slug = 'corte'),
+  current_date,
+  7
+)
+where starts_at is not null
+order by starts_at;
 ```
 
 Fuera de la base (REST API), con la clave pública:

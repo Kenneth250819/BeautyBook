@@ -1,7 +1,7 @@
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Badge, Card } from '@/components/ui';
+import { Badge, Button, Card } from '@/components/ui';
 import { BorderWidth, Fonts, Spacing } from '@/constants/theme';
 import type { Service } from '@/data/services';
 import { useTheme } from '@/hooks/use-theme';
@@ -9,6 +9,8 @@ import { formatDuration, formatPrice } from '@/utils/format';
 
 type ServiceCardProps = {
   service: Service;
+  /** Si se pasa, la tarjeta muestra un botón "Reservar". */
+  onBook?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -19,7 +21,7 @@ type ServiceCardProps = {
  * y duración. Si el servicio todavía no tiene fotografía (`imageUrl: null`),
  * dibuja un marcador con la inicial para que la tarjeta no quede vacía.
  */
-export function ServiceCard({ service, style }: ServiceCardProps) {
+export function ServiceCard({ service, onBook, style }: ServiceCardProps) {
   const theme = useTheme();
 
   return (
@@ -59,6 +61,10 @@ export function ServiceCard({ service, style }: ServiceCardProps) {
             {formatDuration(service.durationMinutes)}
           </ThemedText>
         </View>
+
+        {onBook ? (
+          <Button label="Reservar" size="sm" onPress={onBook} fullWidth style={styles.bookButton} />
+        ) : null}
       </View>
     </Card>
   );
@@ -91,5 +97,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.sm,
+  },
+  bookButton: {
+    marginTop: Spacing.sm,
   },
 });

@@ -11,8 +11,9 @@ import { useTheme } from '@/hooks/use-theme';
 /**
  * Servicios destacados de la portada.
  *
- * Se toman del catálogo (`src/data/services.ts`) para no duplicar textos:
- * cuando el catálogo tenga datos reales, la portada se actualiza sola.
+ * Lista editorial fija. El catálogo y el asistente de reservas leen los
+ * servicios reales de Supabase; aquí solo mostramos tres nombres para
+ * presentar el salón sin hacer esperar a la portada.
  */
 const FEATURED_SERVICE_IDS = new Set(['balayage', 'tintes', 'tratamiento-capilar']);
 
@@ -64,12 +65,20 @@ export default function HomeScreen() {
           ni esperas. Elige lo que necesitas, mira la disponibilidad y confirma en pocos pasos.
         </ThemedText>
 
-        <Button
-          label="Consultar servicios"
-          onPress={() => router.push('/servicios')}
-          fullWidth
-          style={styles.primaryCta}
-        />
+        <View style={styles.heroActions}>
+          <Button
+            label="Reservar cita"
+            onPress={() => router.push('/reservar')}
+            style={styles.heroButton}
+          />
+
+          <Button
+            label="Consultar servicios"
+            variant="secondary"
+            onPress={() => router.push('/servicios')}
+            style={styles.heroButton}
+          />
+        </View>
       </View>
 
       <Section title="Servicios destacados">
@@ -136,9 +145,16 @@ export default function HomeScreen() {
           </View>
 
           <ThemedText type="small" themeColor="textSecondary">
-            Cuando activemos las reservas, desde aquí podrás consultar tus próximas citas, ver su
-            detalle y pedir cambios o cancelaciones.
+            Ya puedes reservar tu cita en pocos pasos. Muy pronto podrás consultar aquí tus próximas
+            citas y pedir cambios o cancelaciones.
           </ThemedText>
+
+          <Button
+            label="Reservar una cita"
+            size="sm"
+            onPress={() => router.push('/reservar')}
+            style={styles.reservationsButton}
+          />
         </Card>
       </Section>
 
@@ -192,9 +208,16 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xxl,
     gap: Spacing.lg,
   },
-  primaryCta: {
-    maxWidth: 360,
+  heroActions: {
     marginTop: Spacing.xs,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.md,
+  },
+  heroButton: {
+    flexBasis: 200,
+    flexGrow: 1,
+    maxWidth: 320,
   },
   section: {
     marginTop: Spacing.xxxl,
@@ -253,6 +276,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.sm,
+  },
+  reservationsButton: {
+    alignSelf: 'flex-start',
+    marginTop: Spacing.xs,
   },
   promotionsEmpty: {
     gap: Spacing.xs,

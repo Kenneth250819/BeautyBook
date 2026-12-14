@@ -4,7 +4,9 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type StyleProp,
   type TextInputProps,
+  type TextStyle,
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -22,6 +24,8 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
   /** Mensaje de error debajo del campo. */
   error?: string | null;
+  /** Estilos extra para el cuadro de texto (por ejemplo, altura de un párrafo). */
+  inputStyle?: StyleProp<TextStyle>;
 };
 
 /**
@@ -30,7 +34,13 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
  * Si recibe `secureTextEntry` (contraseñas), añade un botón para mostrar
  * u ocultar el contenido.
  */
-export function TextField({ label, error, secureTextEntry = false, ...props }: TextFieldProps) {
+export function TextField({
+  label,
+  error,
+  inputStyle,
+  secureTextEntry = false,
+  ...props
+}: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -63,7 +73,7 @@ export function TextField({ label, error, secureTextEntry = false, ...props }: T
             setFocused(false);
             props.onBlur?.(event);
           }}
-          style={[Typography.body, styles.input, { color: theme.text }]}
+          style={[Typography.body, styles.input, { color: theme.text }, inputStyle]}
         />
 
         {secureTextEntry ? (

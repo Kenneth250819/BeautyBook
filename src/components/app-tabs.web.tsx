@@ -32,6 +32,9 @@ export default function AppTabs() {
         <TabTrigger name="servicios" href="/servicios" asChild>
           <WebTabButton>Servicios</WebTabButton>
         </TabTrigger>
+        <TabTrigger name="reservar" href="/reservar" asChild>
+          <WebTabButton>Reservar</WebTabButton>
+        </TabTrigger>
         <TabTrigger name="cuenta" href="/cuenta" asChild>
           <WebTabButton>Cuenta</WebTabButton>
         </TabTrigger>
