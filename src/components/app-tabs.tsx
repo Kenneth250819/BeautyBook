@@ -1,15 +1,18 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/providers/auth-provider';
 
 /**
  * Navegación inferior para Android e iOS.
  *
- * Usa la barra nativa del sistema (look & feel correcto en cada plataforma)
- * pero con los colores de BeautyBook. La versión web vive en `app-tabs.web.tsx`.
+ * La pestaña Admin se declara siempre (debe existir como ruta del tab navigator),
+ * pero se oculta a usuarios no admin. Además, las acciones administrativas
+ * están protegidas por RLS en Supabase (no basta con ocultar).
  */
 export default function AppTabs() {
   const theme = useTheme();
+  const { isAdmin } = useAuth();
 
   return (
     <NativeTabs
@@ -51,6 +54,14 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon
           sf={{ default: 'clock', selected: 'clock.fill' }}
           md="schedule"
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="admin" hidden={!isAdmin}>
+        <NativeTabs.Trigger.Label>Admin</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'shield', selected: 'shield.fill' }}
+          md="admin_panel_settings"
         />
       </NativeTabs.Trigger>
 

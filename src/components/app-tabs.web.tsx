@@ -5,19 +5,17 @@ import { Pressable, StyleSheet } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { BorderWidth, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/providers/auth-provider';
 
 /**
  * Navegación superior para la versión web.
  *
- * En web no existe una barra de pestañas del sistema, así que usamos las
- * pestañas "headless" de Expo Router (`expo-router/ui`) y dibujamos una
- * barra propia con la identidad de BeautyBook.
- *
- * Importante: los `TabTrigger` deben ser hijos DIRECTOS de `TabList`;
- * si se envuelven en otras `View`, Expo Router no los registra como rutas.
+ * La pestaña Admin solo se muestra a administradores. Las acciones de admin
+ * están protegidas por RLS en Supabase (no basta con ocultar botones).
  */
 export default function AppTabs() {
   const theme = useTheme();
+  const { isAdmin } = useAuth();
 
   return (
     <Tabs>
@@ -38,6 +36,9 @@ export default function AppTabs() {
         <TabTrigger name="mis-citas" href="/mis-citas" asChild>
           <WebTabButton>Mis citas</WebTabButton>
         </TabTrigger>
+        <TabTrigger name="admin" href="/admin" asChild>
+          <WebTabButton hidden={!isAdmin}>Admin</WebTabButton>
+        </TabTrigger>
         <TabTrigger name="cuenta" href="/cuenta" asChild>
           <WebTabButton>Cuenta</WebTabButton>
         </TabTrigger>
@@ -49,9 +50,9 @@ export default function AppTabs() {
 }
 
 type WebTabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
-  Pick<ComponentProps<typeof Pressable>, 'ref'>;
+  Pick<ComponentProps<typeof Pressable>, 'ref'> & { hidden?: boolean };
 
-function WebTabButton({ children, isFocused, ...props }: WebTabButtonProps) {
+function WebTabButton({ children, isFocused, hidden, style, ...props }: WebTabButtonProps) {
   const theme = useTheme();
 
   return (
@@ -60,16 +61,18 @@ function WebTabButton({ children, isFocused, ...props }: WebTabButtonProps) {
       accessibilityRole="tab"
       accessibilityState={{ selected: isFocused }}
       aria-selected={isFocused}
-      style={({ pressed }) => [
+      style={(state) => [
         styles.tab,
         {
           backgroundColor: isFocused
             ? theme.brandSoft
-            : pressed
+            : state.pressed
               ? theme.backgroundElement
               : 'transparent',
           borderColor: isFocused ? theme.border : 'transparent',
         },
+        hidden ? styles.hidden : null,
+        typeof style === 'function' ? style(state) : style,
       ]}>
       <ThemedText
         type={isFocused ? 'smallBold' : 'small'}
@@ -92,10 +95,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   slot: {
-    // `TabSlot` crea su contenedor con `flexShrink: 0`. Dentro de una columna con
-    // la barra arriba, eso lo hace crecer hasta la altura del contenido y la
-    // página queda recortada (no se puede hacer scroll). Dejándolo encoger, el
-    // ScrollView de cada pantalla recibe la altura disponible y desplaza.
     flexShrink: 1,
     minHeight: 0,
   },
@@ -105,5 +104,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: BorderWidth.hairline,
     borderCurve: 'continuous',
+  },
+  hidden: {
+    display: 'none',
   },
 });

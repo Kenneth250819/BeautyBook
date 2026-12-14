@@ -1,0 +1,772 @@
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+
+import { ThemedText } from '@/components/themed-text';
+import { AppHeader, Badge, Button, Card, Notice, Screen, TextField } from '@/components/ui';
+import { BorderWidth, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/providers/auth-provider';
+import {
+  createManualAppointment,
+  createScheduleBlock,
+  deleteScheduleBlock,
+  fetchAllServices,
+  fetchAppointmentsInRange,
+  fetchBusinessHours,
+  fetchClients,
+  fetchRecentAppointments,
+  fetchScheduleBlocks,
+  fetchSalonId,
+  updateAppointmentStatus,
+  updateBusinessHour,
+  updateService,
+  type AdminAppointment,
+  type AdminClient,
+  type AdminService,
+  type BusinessHour,
+  type ScheduleBlock,
+} from '@/lib/admin';
+import type { AppointmentStatus } from '@/lib/appointments';
+import {
+  appointmentDateKey,
+  formatAppointmentDate,
+  formatAppointmentTime,
+} from '@/utils/format';
+
+type AdminSection = 'agenda' | 'citas' | 'clientes' | 'servicios' | 'horarios' | 'bloqueos';
+
+const SECTIONS: { key: AdminSection; label: string }[] = [
+  { key: 'agenda', label: 'Agenda' },
+  { key: 'citas', label: 'Citas' },
+  { key: 'clientes', label: 'Clientas' },
+  { key: 'servicios', label: 'Servicios' },
+  { key: 'horarios', label: 'Horarios' },
+  { key: 'bloqueos', label: 'Bloqueos' },
+];
+
+const STATUS_LABEL: Record<AppointmentStatus, string> = {
+  pending: 'Pendiente',
+  confirmed: 'Confirmada',
+  cancelled: 'Cancelada',
+  completed: 'Completada',
+  no_show: 'No asistiÃ³',
+};
+
+const STATUS_OPTIONS: AppointmentStatus[] = ['pending', 'confirmed', 'completed', 'cancelled', 'no_show'];
+
+const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'MiÃ©rcoles', 'Jueves', 'Viernes', 'SÃ¡bado'];
+
+function pad(n: number) {
+  return String(n).padStart(2, '0');
+}
+
+function toDateInputValue(d: Date) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function addDays(dateStr: string, days: number) {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return toDateInputValue(d);
+}
+
+function startOfWeek(dateStr: string) {
+  const d = new Date(`${dateStr}T12:00:00`);
+  const day = d.getDay(); // 0 domingo
+  const diff = day === 0 ? -6 : 1 - day; // lunes como inicio
+  d.setDate(d.getDate() + diff);
+  return toDateInputValue(d);
+}
+
+function endOfMonth(dateStr: string) {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setMonth(d.getMonth() + 1, 1);
+  return toDateInputValue(d);
+}
+
+function startOfMonth(dateStr: string) {
+  const d = new Date(`${dateStr}T12:00:00`);
+  d.setDate(1);
+  return toDateInputValue(d);
+}
+
+/** Construye ISO en zona del salÃ³n (Costa Rica, UTC-6 fijo) a partir de fecha y hora local. */
+function salonLocalToIso(dateStr: string, timeStr: string) {
+  // timeStr "HH:MM"
+  return `${dateStr}T${timeStr}:00-06:00`;
+}
+
+function formatDateHuman(dateStr: string) {
+  const d = new Date(`${dateStr}T12:00:00`);
+  const names = ['domingo', 'lunes', 'martes', 'miÃ©rcoles', 'jueves', 'viernes', 'sÃ¡bado'];
+  const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return `${names[d.getDay()]} ${d.getDate()} de ${months[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+function statusTone(status: AppointmentStatus): 'brand' | 'neutral' {
+  return status === 'pending' || status === 'confirmed' ? 'brand' : 'neutral';
+}
+
+export default function AdminScreen() {
+  const { isAdmin, profileLoading } = useAuth();
+  const theme = useTheme();
+  const [section, setSection] = useState<AdminSection>('agenda');
+
+  if (profileLoading) {
+    return (
+      <Screen>
+        <AppHeader eyebrow="AdministraciÃ³n" title="Panel" />
+        <View style={styles.center}>
+          <ActivityIndicator color={theme.brand} />
+          <ThemedText type="small" themeColor="textSecondary">Cargandoâ€¦</ThemedText>
+        </View>
+      </Screen>
+    );
+  }
+
+  // ProtecciÃ³n real en UI: aunque la pestaÃ±a estÃ© oculta, la ruta existe.
+  if (!isAdmin) {
+    return (
+      <Screen>
+        <AppHeader eyebrow="AdministraciÃ³n" title="Acceso restringido" />
+        <View style={styles.section}>
+          <Notice tone="danger">No tienes permisos para acceder al panel administrativo.</Notice>
+          <ThemedText type="small" themeColor="textSecondary">
+            Si necesitas acceso, un administrador debe asignarte el rol en la base de datos.
+          </ThemedText>
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <AppHeader eyebrow="AdministraciÃ³n" title="Panel del salÃ³n" />
+
+      <View style={styles.tabs}>
+        {SECTIONS.map((s) => {
+          const active = s.key === section;
+          return (
+            <Pressable
+              key={s.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => setSection(s.key)}
+              style={[
+                styles.tab,
+                {
+                  backgroundColor: active ? theme.brandSoft : theme.surface,
+                  borderColor: active ? theme.brand : theme.border,
+                },
+              ]}>
+              <ThemedText type="caption" themeColor={active ? 'brand' : 'textSecondary'}>
+                {s.label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {section === 'agenda' ? <AgendaSection /> : null}
+      {section === 'citas' ? <AppointmentsSection /> : null}
+      {section === 'clientes' ? <ClientsSection /> : null}
+      {section === 'servicios' ? <ServicesSection /> : null}
+      {section === 'horarios' ? <HoursSection /> : null}
+      {section === 'bloqueos' ? <BlocksSection /> : null}
+    </Screen>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Agenda                                                                      */
+/* -------------------------------------------------------------------------- */
+function AgendaSection() {
+  const theme = useTheme();
+  const today = toDateInputValue(new Date());
+  const [mode, setMode] = useState<'day' | 'week' | 'month'>('day');
+  const [anchor, setAnchor] = useState(today);
+  const [items, setItems] = useState<AdminAppointment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const range = useMemo(() => {
+    if (mode === 'day') return { start: anchor, end: addDays(anchor, 1), label: formatDateHuman(anchor) };
+    if (mode === 'week') {
+      const start = startOfWeek(anchor);
+      const end = addDays(start, 7);
+      return { start, end, label: `Semana del ${formatDateHuman(start)}` };
+    }
+    const start = startOfMonth(anchor);
+    const end = endOfMonth(anchor);
+    return { start, end, label: `Mes de ${formatDateHuman(start).split(' de ').slice(1).join(' de ')}` };
+  }, [mode, anchor]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const startIso = salonLocalToIso(range.start, '00:00');
+    const endIso = salonLocalToIso(range.end, '00:00');
+    const res = await fetchAppointmentsInRange(startIso, endIso);
+    setLoading(false);
+    if (res.error) { setError(res.error); return; }
+    setItems(res.appointments);
+  }, [range.start, range.end]);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  function move(delta: number) {
+    if (mode === 'day') setAnchor((d) => addDays(d, delta));
+    else if (mode === 'week') setAnchor((d) => addDays(d, delta * 7));
+    else {
+      const d = new Date(`${anchor}T12:00:00`);
+      d.setMonth(d.getMonth() + delta);
+      setAnchor(toDateInputValue(d));
+    }
+  }
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, AdminAppointment[]>();
+    for (const a of items) {
+      const key = appointmentDateKey(a.startsAt);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(a);
+    }
+    return Array.from(map.entries());
+  }, [items]);
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Agenda</ThemedText>
+      <View style={styles.rowWrap}>
+        {(['day', 'week', 'month'] as const).map((m) => {
+          const active = m === mode;
+          const label = m === 'day' ? 'DÃ­a' : m === 'week' ? 'Semana' : 'Mes';
+          return (
+            <Pressable
+              key={m}
+              onPress={() => setMode(m)}
+              style={[styles.chip, { backgroundColor: active ? theme.brand : theme.surface, borderColor: active ? theme.brand : theme.border }]}>
+              <ThemedText type="caption" themeColor={active ? 'onBrand' : 'textSecondary'}>{label}</ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.rowWrap}>
+        <Button label="â†" variant="secondary" size="sm" onPress={() => move(-1)} />
+        <Button label="Hoy" variant="secondary" size="sm" onPress={() => setAnchor(today)} />
+        <Button label="â†’" variant="secondary" size="sm" onPress={() => move(1)} />
+      </View>
+
+      <ThemedText type="smallBold">{range.label}</ThemedText>
+
+      {loading ? <LoadingRow text="Cargando agendaâ€¦" /> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+
+      {!loading && !error && items.length === 0 ? (
+        <Notice tone="info">No hay citas en este perÃ­odo.</Notice>
+      ) : null}
+
+      {grouped.map(([day, list]) => (
+        <Card key={day} variant="soft" style={styles.groupCard}>
+          <ThemedText type="smallBold">{formatDateHuman(day)}</ThemedText>
+          {list.map((a) => (
+            <View key={a.id} style={[styles.agendaRow, { borderTopColor: theme.border }]}>
+              <ThemedText type="smallBold" style={styles.timeCol}>
+                {formatAppointmentTime(a.startsAt)}
+              </ThemedText>
+              <View style={styles.grow}>
+                <ThemedText type="small">{a.service?.name ?? 'Servicio'}</ThemedText>
+                <ThemedText type="caption" themeColor="textSecondary">
+                  {a.clientName || 'Cliente'}{a.clientPhone ? ` Â· ${a.clientPhone}` : ''}
+                </ThemedText>
+              </View>
+              <Badge label={STATUS_LABEL[a.status]} tone={statusTone(a.status)} />
+            </View>
+          ))}
+        </Card>
+      ))}
+    </View>
+  );
+}/* -------------------------------------------------------------------------- */
+/* Citas (lista + cambio de estado + registro manual)                          */
+/* -------------------------------------------------------------------------- */
+function AppointmentsSection() {
+  const theme = useTheme();
+  const [items, setItems] = useState<AdminAppointment[]>([]);
+  const [clients, setClients] = useState<AdminClient[]>([]);
+  const [services, setServices] = useState<AdminService[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const [clientId, setClientId] = useState('');
+  const [serviceId, setServiceId] = useState('');
+  const [date, setDate] = useState(toDateInputValue(new Date()));
+  const [time, setTime] = useState('09:00');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const [aRes, cRes, sRes] = await Promise.all([fetchRecentAppointments(60), fetchClients(), fetchAllServices()]);
+    setLoading(false);
+    if (aRes.error) { setError(aRes.error); return; }
+    setItems(aRes.appointments);
+    setClients(cRes.clients);
+    const active = sRes.services.filter((s) => s.isActive);
+    setServices(active);
+    if (!clientId && cRes.clients[0]) setClientId(cRes.clients[0].id);
+    if (!serviceId && active[0]) setServiceId(active[0].id);
+  }, [clientId, serviceId]);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  async function changeStatus(id: string, status: AppointmentStatus) {
+    setBusyId(id);
+    setNotice(null);
+    const res = await updateAppointmentStatus(id, status);
+    setBusyId(null);
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    setNotice({ tone: 'success', text: 'Estado actualizado.' });
+    void load();
+  }
+
+  async function handleCreate() {
+    if (!clientId || !serviceId) { setNotice({ tone: 'danger', text: 'Selecciona cliente y servicio.' }); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
+      setNotice({ tone: 'danger', text: 'Usa fecha YYYY-MM-DD y hora HH:MM.' });
+      return;
+    }
+    setSaving(true);
+    setNotice(null);
+    const res = await createManualAppointment({ clientId, serviceId, startsAtIso: salonLocalToIso(date, time), notes, status: 'confirmed' });
+    setSaving(false);
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    setNotice({ tone: 'success', text: 'Cita registrada.' });
+    setNotes('');
+    void load();
+  }
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Citas</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Consulta y cambia el estado de las citas. TambiÃ©n puedes registrar una cita manual.
+      </ThemedText>
+
+      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+      {loading ? <LoadingRow text="Cargando citasâ€¦" /> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+
+      <Card variant="soft" style={styles.block}>
+        <ThemedText type="smallBold">Registrar cita manual</ThemedText>
+        <PickerField label="Cliente" value={clientId} options={clients.map((c) => ({ value: c.id, label: c.fullName || c.id.slice(0, 8) }))} onChange={setClientId} />
+        <PickerField label="Servicio" value={serviceId} options={services.map((s) => ({ value: s.id, label: s.name + ' (' + s.durationMinutes + ' min)' }))} onChange={setServiceId} />
+        <TextField label="Fecha (YYYY-MM-DD)" value={date} onChangeText={setDate} placeholder="2026-12-14" />
+        <TextField label="Hora (HH:MM, 24h)" value={time} onChangeText={setTime} placeholder="09:00" />
+        <TextField label="Notas (opcional)" value={notes} onChangeText={setNotes} placeholder="Nota interna" />
+        <Button label="Registrar cita" onPress={() => void handleCreate()} loading={saving} />
+        <ThemedText type="caption" themeColor="textMuted">
+          La cita se crea como confirmada. La base de datos bloquea solapamientos y horarios pasados.
+        </ThemedText>
+      </Card>
+
+      {items.map((a) => (
+        <Card key={a.id} style={styles.block}>
+          <View style={styles.rowBetween}>
+            <ThemedText type="bodyStrong" style={styles.grow}>{a.service?.name ?? 'Servicio'}</ThemedText>
+            <Badge label={STATUS_LABEL[a.status]} tone={statusTone(a.status)} />
+          </View>
+          <ThemedText type="small" themeColor="textSecondary">
+            {formatAppointmentDate(a.startsAt)} Â· {formatAppointmentTime(a.startsAt)}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Cliente: {a.clientName || 'Sin nombre'}{a.clientPhone ? ' Â· ' + a.clientPhone : ''}
+          </ThemedText>
+          {a.notes ? <ThemedText type="caption" themeColor="textMuted">Nota: {a.notes}</ThemedText> : null}
+          <View style={styles.rowWrap}>
+            {STATUS_OPTIONS.map((st) => (
+              <Pressable
+                key={st}
+                disabled={busyId === a.id || a.status === st}
+                onPress={() => void changeStatus(a.id, st)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: a.status === st ? theme.brand : theme.surface,
+                    borderColor: a.status === st ? theme.brand : theme.border,
+                    opacity: busyId === a.id ? 0.6 : 1,
+                  },
+                ]}>
+                <ThemedText type="caption" themeColor={a.status === st ? 'onBrand' : 'textSecondary'}>
+                  {STATUS_LABEL[st]}
+                </ThemedText>
+              </Pressable>
+            ))}
+          </View>
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Clientas                                                                    */
+/* -------------------------------------------------------------------------- */
+function ClientsSection() {
+  const [clients, setClients] = useState<AdminClient[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const res = await fetchClients();
+    setLoading(false);
+    if (res.error) { setError(res.error); return; }
+    setClients(res.clients);
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Clientas</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        InformaciÃ³n de perfiles registrados. (El correo estÃ¡ en Auth; aquÃ­ se muestra el perfil).
+      </ThemedText>
+      {loading ? <LoadingRow text="Cargando clientasâ€¦" /> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      {clients.map((c) => (
+        <Card key={c.id} style={styles.rowCard}>
+          <View style={styles.rowBetween}>
+            <ThemedText type="bodyStrong" style={styles.grow}>{c.fullName || 'Sin nombre'}</ThemedText>
+            <Badge label={c.role === 'admin' ? 'Admin' : 'Cliente'} tone={c.role === 'admin' ? 'brand' : 'neutral'} />
+          </View>
+          <ThemedText type="small" themeColor="textSecondary">
+            {c.phone ? 'Tel: ' + c.phone : 'Sin telÃ©fono'}
+          </ThemedText>
+          <ThemedText type="caption" themeColor="textMuted">ID: {c.id.slice(0, 8)}â€¦</ThemedText>
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Servicios                                                                   */
+/* -------------------------------------------------------------------------- */
+function ServicesSection() {
+  const [services, setServices] = useState<AdminService[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const res = await fetchAllServices();
+    setLoading(false);
+    if (res.error) { setError(res.error); return; }
+    setServices(res.services);
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Servicios</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Edita precio, duraciÃ³n, nombre y disponibilidad. Los cambios se guardan en Supabase.
+      </ThemedText>
+      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+      {loading ? <LoadingRow text="Cargando serviciosâ€¦" /> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      {services.map((s) => (
+        <ServiceEditor
+          key={s.id}
+          service={s}
+          onSaved={(msg) => { setNotice({ tone: 'success', text: msg }); void load(); }}
+          onError={(msg) => setNotice({ tone: 'danger', text: msg })}
+        />
+      ))}
+    </View>
+  );
+}
+
+function ServiceEditor({ service, onSaved, onError }: { service: AdminService; onSaved: (m: string) => void; onError: (m: string) => void }) {
+  const [name, setName] = useState(service.name);
+  const [price, setPrice] = useState(String(service.price));
+  const [duration, setDuration] = useState(String(service.durationMinutes));
+  const [description, setDescription] = useState(service.description);
+  const [isActive, setIsActive] = useState(service.isActive);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const priceNum = Number(price);
+    const durationNum = Number(duration);
+    if (!name.trim()) { onError('El nombre es obligatorio.'); return; }
+    if (!Number.isFinite(priceNum) || priceNum < 0) { onError('Precio invÃ¡lido.'); return; }
+    if (!Number.isFinite(durationNum) || durationNum < 5) { onError('DuraciÃ³n invÃ¡lida (mÃ­nimo 5 min).'); return; }
+    setSaving(true);
+    const res = await updateService(service.id, { name: name.trim(), description: description.trim(), price: Math.round(priceNum), durationMinutes: Math.round(durationNum), isActive });
+    setSaving(false);
+    if (res.error) { onError(res.error); return; }
+    onSaved('Servicio "' + name.trim() + '" actualizado.');
+  }
+
+  return (
+    <Card style={styles.block}>
+      <View style={styles.rowBetween}>
+        <ThemedText type="bodyStrong" style={styles.grow}>{service.name}</ThemedText>
+        <Badge label={isActive ? 'Activo' : 'Inactivo'} tone={isActive ? 'brand' : 'neutral'} />
+      </View>
+      <TextField label="Nombre" value={name} onChangeText={setName} />
+      <TextField label="Precio (colones)" value={price} onChangeText={setPrice} keyboardType="numeric" />
+      <TextField label="DuraciÃ³n (minutos)" value={duration} onChangeText={setDuration} keyboardType="numeric" />
+      <TextField label="DescripciÃ³n" value={description} onChangeText={setDescription} multiline />
+      <View style={styles.rowWrap}>
+        <Pressable onPress={() => setIsActive((v) => !v)} style={styles.chip}>
+          <ThemedText type="caption" themeColor="textSecondary">{isActive ? 'Marcar como inactivo' : 'Marcar como activo'}</ThemedText>
+        </Pressable>
+      </View>
+      <Button label="Guardar cambios" onPress={() => void save()} loading={saving} />
+    </Card>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Horarios                                                                    */
+/* -------------------------------------------------------------------------- */
+function HoursSection() {
+  const [hours, setHours] = useState<BusinessHour[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const res = await fetchBusinessHours();
+    setLoading(false);
+    if (res.error) { setError(res.error); return; }
+    setHours(res.hours);
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Horarios</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Configura apertura, cierre y descanso por dÃ­a. Usa formato HH:MM (24h).
+      </ThemedText>
+      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+      {loading ? <LoadingRow text="Cargando horariosâ€¦" /> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      {hours.map((h) => (
+        <HourEditor
+          key={h.id}
+          hour={h}
+          onSaved={() => { setNotice({ tone: 'success', text: 'Horario actualizado.' }); void load(); }}
+          onError={(m) => setNotice({ tone: 'danger', text: m })}
+        />
+      ))}
+    </View>
+  );
+}
+
+function HourEditor({ hour, onSaved, onError }: { hour: BusinessHour; onSaved: () => void; onError: (m: string) => void }) {
+  const [opensAt, setOpensAt] = useState(hour.opensAt);
+  const [closesAt, setClosesAt] = useState(hour.closesAt);
+  const [breakStart, setBreakStart] = useState(hour.breakStart ?? '');
+  const [breakEnd, setBreakEnd] = useState(hour.breakEnd ?? '');
+  const [isClosed, setIsClosed] = useState(hour.isClosed);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const ok = (v: string) => /^\d{2}:\d{2}$/.test(v);
+    if (!isClosed && (!ok(opensAt) || !ok(closesAt))) { onError('Formato de hora invÃ¡lido.'); return; }
+    if ((breakStart && !ok(breakStart)) || (breakEnd && !ok(breakEnd))) { onError('Formato de descanso invÃ¡lido.'); return; }
+    setSaving(true);
+    const res = await updateBusinessHour(hour.id, { opensAt, closesAt, breakStart: breakStart || null, breakEnd: breakEnd || null, isClosed });
+    setSaving(false);
+    if (res.error) { onError(res.error); return; }
+    onSaved();
+  }
+
+  return (
+    <Card style={styles.block}>
+      <View style={styles.rowBetween}>
+        <ThemedText type="bodyStrong">{WEEKDAY_NAMES[hour.weekday]}</ThemedText>
+        <Badge label={isClosed ? 'Cerrado' : 'Abierto'} tone={isClosed ? 'neutral' : 'brand'} />
+      </View>
+      <View style={styles.rowWrap}>
+        <Pressable onPress={() => setIsClosed((v) => !v)} style={styles.chip}>
+          <ThemedText type="caption" themeColor="textSecondary">{isClosed ? 'Marcar abierto' : 'Marcar cerrado'}</ThemedText>
+        </Pressable>
+      </View>
+      {!isClosed ? (
+        <>
+          <TextField label="Abre (HH:MM)" value={opensAt} onChangeText={setOpensAt} placeholder="09:00" />
+          <TextField label="Cierra (HH:MM)" value={closesAt} onChangeText={setClosesAt} placeholder="18:00" />
+          <TextField label="Descanso inicio (opcional)" value={breakStart} onChangeText={setBreakStart} placeholder="12:00" />
+          <TextField label="Descanso fin (opcional)" value={breakEnd} onChangeText={setBreakEnd} placeholder="13:00" />
+        </>
+      ) : null}
+      <Button label="Guardar dÃ­a" onPress={() => void save()} loading={saving} />
+    </Card>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Bloqueos                                                                    */
+/* -------------------------------------------------------------------------- */
+function BlocksSection() {
+  const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
+  const [salonId, setSalonId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [date, setDate] = useState(toDateInputValue(new Date()));
+  const [startTime, setStartTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('18:00');
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const [bRes, sRes] = await Promise.all([fetchScheduleBlocks(), fetchSalonId()]);
+    setLoading(false);
+    if (bRes.error) { setError(bRes.error); return; }
+    setBlocks(bRes.blocks);
+    if (sRes.salonId) setSalonId(sRes.salonId);
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  async function addBlock() {
+    if (!salonId) { setNotice({ tone: 'danger', text: 'No se encontrÃ³ el salÃ³n.' }); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime)) {
+      setNotice({ tone: 'danger', text: 'Usa fecha YYYY-MM-DD y horas HH:MM.' }); return;
+    }
+    setSaving(true);
+    setNotice(null);
+    const res = await createScheduleBlock({ salonId, startsAt: salonLocalToIso(date, startTime), endsAt: salonLocalToIso(date, endTime), reason });
+    setSaving(false);
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    setNotice({ tone: 'success', text: 'Bloqueo creado.' });
+    setReason('');
+    void load();
+  }
+
+  async function removeBlock(id: string) {
+    const doIt = async () => {
+      const res = await deleteScheduleBlock(id);
+      if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+      setNotice({ tone: 'success', text: 'Bloqueo eliminado.' });
+      void load();
+    };
+    if (Platform.OS === 'web') { if (window.confirm('Â¿Eliminar este bloqueo?')) await doIt(); return; }
+    Alert.alert('Eliminar bloqueo', 'Â¿Eliminar este bloqueo?', [
+      { text: 'No', style: 'cancel' },
+      { text: 'SÃ­, eliminar', style: 'destructive', onPress: () => void doIt() },
+    ]);
+  }
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Bloqueos de horario</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Bloquea fechas u horas (vacaciones, mantenimiento, etc.). Las horas bloqueadas no aparecerÃ¡n como disponibles.
+      </ThemedText>
+      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+      {loading ? <LoadingRow text="Cargando bloqueosâ€¦" /> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+
+      <Card variant="soft" style={styles.block}>
+        <ThemedText type="smallBold">Nuevo bloqueo</ThemedText>
+        <TextField label="Fecha (YYYY-MM-DD)" value={date} onChangeText={setDate} placeholder="2026-12-25" />
+        <TextField label="Inicio (HH:MM)" value={startTime} onChangeText={setStartTime} placeholder="09:00" />
+        <TextField label="Fin (HH:MM)" value={endTime} onChangeText={setEndTime} placeholder="18:00" />
+        <TextField label="Motivo (opcional)" value={reason} onChangeText={setReason} placeholder="Vacaciones" />
+        <Button label="Crear bloqueo" onPress={() => void addBlock()} loading={saving} />
+      </Card>
+
+      {blocks.map((b) => (
+        <Card key={b.id} style={styles.rowCard}>
+          <ThemedText type="bodyStrong">{formatAppointmentDate(b.startsAt)}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {formatAppointmentTime(b.startsAt)} â€“ {formatAppointmentTime(b.endsAt)}
+          </ThemedText>
+          {b.reason ? <ThemedText type="small" themeColor="textSecondary">{b.reason}</ThemedText> : null}
+          <Button label="Eliminar" variant="secondary" size="sm" onPress={() => void removeBlock(b.id)} />
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shared                                                                      */
+/* -------------------------------------------------------------------------- */
+function LoadingRow({ text }: { text: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.loadingRow}>
+      <ActivityIndicator color={theme.brand} />
+      <ThemedText type="small" themeColor="textSecondary">{text}</ThemedText>
+    </View>
+  );
+}
+
+function PickerField({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.field}>
+      <ThemedText type="smallBold">{label}</ThemedText>
+      <View style={styles.rowWrap}>
+        {options.length === 0 ? <ThemedText type="caption" themeColor="textMuted">No hay opciones.</ThemedText> : null}
+        {options.slice(0, 30).map((o) => {
+          const active = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => onChange(o.value)}
+              style={[styles.chip, { backgroundColor: active ? theme.brandSoft : theme.surface, borderColor: active ? theme.brand : theme.border }]}>
+              <ThemedText type="caption" themeColor={active ? 'brand' : 'textSecondary'} numberOfLines={1}>
+                {o.label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { marginTop: Spacing.xxl, alignItems: 'center', gap: Spacing.md },
+  section: { marginTop: Spacing.xl, gap: Spacing.md },
+  tabs: { marginTop: Spacing.lg, flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  tab: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.pill, borderWidth: BorderWidth.hairline },
+  chip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: Radius.pill, borderWidth: BorderWidth.hairline },
+  rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
+  grow: { flex: 1 },
+  block: { gap: Spacing.sm },
+  rowCard: { gap: Spacing.xs },
+  groupCard: { gap: Spacing.sm },
+  agendaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, paddingTop: Spacing.sm, borderTopWidth: BorderWidth.hairline },
+  timeCol: { width: 72 },
+  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  field: { gap: Spacing.xs },
+});
+
+
+

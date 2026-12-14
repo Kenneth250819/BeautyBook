@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -69,8 +69,8 @@ export default function MyAppointmentsScreen() {
   const [changeForId, setChangeForId] = useState<string | null>(null);
   const [changeMessage, setChangeMessage] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoading(true);
     setError(null);
 
     const result = await fetchMyAppointments();
@@ -85,27 +85,12 @@ export default function MyAppointmentsScreen() {
     setAppointments(result.appointments);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    fetchMyAppointments()
-      .then((result) => {
-        if (!active) return;
-        setLoading(false);
-        if (result.error) {
-          setError(result.error);
-          return;
-        }
-        setAppointments(result.appointments);
-      })
-      .catch(() => {
-        if (!active) return;
-        setLoading(false);
-        setError('No se pudieron cargar tus citas. Inténtalo de nuevo.');
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Recarga cada vez que la pestaña/pantalla gana foco (por ejemplo al volver de "Reservar").
+  useFocusEffect(
+    useCallback(() => {
+      void load({ silent: true });
+    }, [load])
+  );
 
   const upcoming = useMemo(
     () => appointments.filter(isUpcoming).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
