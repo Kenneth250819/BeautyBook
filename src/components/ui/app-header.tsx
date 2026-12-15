@@ -2,25 +2,16 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { BorderWidth, Fonts, Radius, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamilies, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type AppHeaderProps = {
-  /** Texto pequeño en mayúsculas sobre el título (ej. "BIENVENIDA"). */
   eyebrow?: string;
   title?: string;
-  /** Contenido opcional a la derecha (icono de cuenta, ajustes...). */
   right?: ReactNode;
-  /** Muestra el monograma de la marca. */
   showMark?: boolean;
 };
 
-/**
- * Encabezado de marca reutilizable.
- *
- * En móvil ocupa el ancho completo; en web se mantiene dentro del ancho máximo
- * de contenido porque `Screen` ya centra la columna.
- */
 export function AppHeader({
   eyebrow,
   title = 'BeautyBook',
@@ -64,17 +55,17 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   mark: {
-    width: 44,
-    height: 44,
+    width: 46,
+    height: 46,
     borderRadius: Radius.pill,
     borderWidth: BorderWidth.hairline,
     alignItems: 'center',
     justifyContent: 'center',
   },
   markLetter: {
-    fontFamily: Fonts.serif,
+    fontFamily: FontFamilies.heading,
     fontSize: 22,
-    lineHeight: 26,
+    lineHeight: 28,
     fontWeight: '700',
   },
   titles: {

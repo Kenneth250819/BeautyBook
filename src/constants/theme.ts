@@ -1,110 +1,101 @@
-/**
- * Sistema de diseño de BeautyBook.
- *
- * Todos los colores, tipografías, espaciados, radios y sombras viven aquí.
- * Los componentes NUNCA deben escribir colores "a mano": deben leerlos de este archivo
- * (directamente o mediante los hooks/componentes de tema).
- *
- * Nombres de color: describen su función (surface, border, brand...) en lugar del tono,
- * así se puede ajustar la paleta sin tocar los componentes.
- */
-
 import '@/global.css';
 
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
-/** Colores base de la marca. Se usan para construir los temas claro y oscuro. */
+/**
+ * Sistema de diseño de BeautyBook (Etapa 9B - Fase 1: "Elegante cálido").
+ *
+ * Paleta: crema, rosa empolvado, terracota y café oscuro.
+ * Títulos: Playfair Display. Texto/UI: Inter.
+ * Todos los componentes leen tokens de aquí (nunca colores "a mano").
+ */
+
 export const Brand = {
-  rose: '#C45B83',
-  roseDark: '#A9456B',
-  roseLight: '#E8AFC4',
-  roseSoft: '#FBE9F0',
-  cream: '#FFF8FA',
-  plum: '#2E1F27',
+  terracotta: '#B85C43',
+  terracottaDark: '#9C4A35',
+  terracottaSoft: '#F6EAE6',
+  roseDust: '#D8B8AE',
+  cream: '#FBF6F1',
+  coffee: '#3B2A22',
 } as const;
 
 export const Colors = {
   light: {
-    /** Texto principal */
-    text: '#2E1F27',
-    /** Texto secundario */
-    textSecondary: '#75656D',
-    /** Texto de apoyo (muy suave) */
-    textMuted: '#9C8791',
-    /** Fondo de pantalla */
-    background: '#FFF8FA',
-    /** Fondo de tarjetas y barras */
-    surface: '#FFFFFF',
-    /** Fondo tenue dentro de superficies */
-    surfaceMuted: '#FBE9F0',
-    /** Fondo de elementos (chips, botones suaves) */
-    backgroundElement: '#FBE9F0',
-    /** Fondo de elementos seleccionados */
-    backgroundSelected: '#F5D3E0',
-    /** Líneas y separadores */
-    border: '#F2DFE7',
-    /** Color de marca */
-    brand: '#C45B83',
-    /** Marca oscurecida (pulsado, énfasis) */
-    brandDark: '#A9456B',
-    /** Marca muy suave (fondos de acento) */
-    brandSoft: '#FBE9F0',
-    /** Texto sobre fondo de marca */
+    text: '#3B2A22',
+    textSecondary: '#6E5C54',
+    textMuted: '#8A7A72',
+    background: '#FBF6F1',
+    surface: '#FFFDFC',
+    surfaceMuted: '#F6EFEB',
+    backgroundElement: '#F3EAE5',
+    backgroundSelected: '#ECDDD5',
+    border: '#E7D9D2',
+    brand: '#B85C43',
+    brandDark: '#9C4A35',
+    brandSoft: '#F6EAE6',
     onBrand: '#FFFFFF',
-    success: '#3F8F6B',
-    danger: '#C0455F',
-    shadow: '#2E1F27',
+    success: '#4F7A5A',
+    danger: '#B24A4A',
+    shadow: '#3B2A22',
   },
   dark: {
-    text: '#FDF6F9',
-    textSecondary: '#C9B8C0',
-    textMuted: '#9E8A94',
-    background: '#191114',
-    surface: '#22161B',
-    surfaceMuted: '#2C1D24',
-    backgroundElement: '#2C1D24',
-    backgroundSelected: '#3A2831',
-    border: '#3A2831',
-    brand: '#E88CAE',
-    brandDark: '#F0A7C1',
-    brandSoft: '#3A2230',
-    onBrand: '#2E1F27',
-    success: '#6FBF97',
-    danger: '#F08AA0',
+    text: '#F6F0EC',
+    textSecondary: '#D2C4BC',
+    textMuted: '#A99A92',
+    background: '#1B1412',
+    surface: '#251C19',
+    surfaceMuted: '#2E2320',
+    backgroundElement: '#332826',
+    backgroundSelected: '#3E2E2A',
+    border: '#433532',
+    brand: '#D88B74',
+    brandDark: '#E7A18D',
+    brandSoft: '#3C2A26',
+    onBrand: '#2A1814',
+    success: '#8BC7A0',
+    danger: '#E28A8A',
     shadow: '#000000',
   },
 } as const;
 
-/** Cualquier clave de color válida en ambos temas. */
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
 export type ThemeMode = keyof typeof Colors;
 
 /**
- * Escala tipográfica. `type` en <ThemedText> acepta estas variantes.
- * Los pesos se expresan como cadenas para ser consistentes en Android, iOS y web.
+ * Nombres de fuentes cargadas en _layout.tsx (expo-google-fonts).
+ * En web, las variables CSS de global.css ofrecen fallback.
  */
+export const FontFamilies = {
+  heading: 'PlayfairDisplay_700Bold',
+  headingSemiBold: 'PlayfairDisplay_600SemiBold',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  bodySemiBold: 'Inter_600SemiBold',
+  bodyBold: 'Inter_700Bold',
+  mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) as string,
+} as const;
+
 export const Typography = {
-  display: { fontSize: 38, lineHeight: 44, fontWeight: '700', letterSpacing: -0.8 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.4 },
-  subtitle: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  small: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  smallBold: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  display: { fontSize: 40, lineHeight: 46, fontWeight: '700', letterSpacing: -0.6, fontFamily: FontFamilies.heading },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.3, fontFamily: FontFamilies.heading },
+  subtitle: { fontSize: 20, lineHeight: 28, fontWeight: '600', letterSpacing: -0.1, fontFamily: FontFamilies.headingSemiBold },
+  body: { fontSize: 16, lineHeight: 25, fontWeight: '400', fontFamily: FontFamilies.body },
+  bodyStrong: { fontSize: 16, lineHeight: 25, fontWeight: '600', fontFamily: FontFamilies.bodySemiBold },
+  small: { fontSize: 14, lineHeight: 21, fontWeight: '500', fontFamily: FontFamilies.bodyMedium },
+  smallBold: { fontSize: 14, lineHeight: 21, fontWeight: '700', fontFamily: FontFamilies.bodyBold },
+  caption: { fontSize: 12, lineHeight: 18, fontWeight: '500', fontFamily: FontFamilies.bodyMedium },
   overline: {
     fontSize: 11,
-    lineHeight: 14,
+    lineHeight: 16,
     fontWeight: '700',
-    letterSpacing: 1.4,
+    letterSpacing: 1.6,
     textTransform: 'uppercase',
+    fontFamily: FontFamilies.bodyBold,
   },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof Typography;
 
-/** Espaciado en múltiplos de 4. Usar siempre estos valores. */
 export const Spacing = {
   xs: 4,
   sm: 8,
@@ -128,27 +119,21 @@ export const BorderWidth = {
   hairline: 1,
 } as const;
 
-/**
- * Sombras equivalentes en las tres plataformas:
- * - web: `boxShadow`
- * - iOS: shadowColor/Offset/Opacity/Radius
- * - Android: elevation
- */
 export const Shadows = {
   card: Platform.select<ViewStyle>({
-    web: { boxShadow: '0 2px 12px rgba(46, 31, 39, 0.06)' },
+    web: { boxShadow: '0 4px 20px rgba(59, 42, 34, 0.06)' },
     default: {
-      shadowColor: '#2E1F27',
-      shadowOffset: { width: 0, height: 2 },
+      shadowColor: '#3B2A22',
+      shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.07,
-      shadowRadius: 12,
+      shadowRadius: 16,
       elevation: 2,
     },
   }) as ViewStyle,
   floating: Platform.select<ViewStyle>({
-    web: { boxShadow: '0 8px 24px rgba(46, 31, 39, 0.10)' },
+    web: { boxShadow: '0 10px 28px rgba(59, 42, 34, 0.12)' },
     default: {
-      shadowColor: '#2E1F27',
+      shadowColor: '#3B2A22',
       shadowOffset: { width: 0, height: 8 },
       shadowOpacity: 0.12,
       shadowRadius: 24,
@@ -157,33 +142,32 @@ export const Shadows = {
   }) as ViewStyle,
 } as const;
 
-/**
- * Fuentes por plataforma. Por ahora usamos las fuentes del sistema:
- * no hace falta descargar ni empaquetar archivos de fuente.
- */
 export const Fonts = Platform.select({
   ios: {
-    sans: 'system-ui',
-    serif: 'ui-serif',
-    rounded: 'ui-rounded',
+    sans: 'Inter_400Regular',
+    serif: 'PlayfairDisplay_700Bold',
+    rounded: 'Inter_500Medium',
     mono: 'ui-monospace',
   },
+  android: {
+    sans: 'Inter_400Regular',
+    serif: 'PlayfairDisplay_700Bold',
+    rounded: 'Inter_500Medium',
+    mono: 'monospace',
+  },
   default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
+    sans: 'Inter_400Regular',
+    serif: 'PlayfairDisplay_700Bold',
+    rounded: 'Inter_500Medium',
     mono: 'monospace',
   },
   web: {
-    sans: 'var(--font-display)',
+    sans: 'var(--font-body)',
     serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
+    rounded: 'var(--font-body)',
     mono: 'var(--font-mono)',
   },
 })!;
 
-/** Ancho máximo del contenido en pantallas grandes (web/tablet). */
 export const MaxContentWidth = 720;
-
-/** Altura reservada para la barra de pestañas nativa al final del contenido. */
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;

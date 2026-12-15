@@ -1,7 +1,17 @@
+import '@/global.css';
+
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
+
+import { useFonts } from '@expo-google-fonts/inter/useFonts';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { PlayfairDisplay_600SemiBold } from '@expo-google-fonts/playfair-display/600SemiBold';
+import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display/700Bold';
 
 import AppTabs from '@/components/app-tabs';
 import { AuthGate, SessionLoading } from '@/components/auth/auth-gate';
@@ -9,7 +19,7 @@ import { Colors, type ThemeMode } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 
-// Mantenemos la pantalla de inicio nativa hasta que el árbol de React esté montado.
+// Mantenemos la pantalla de inicio nativa hasta que el árbol de React y las fuentes estén listos.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -17,8 +27,15 @@ export default function RootLayout() {
   const mode: ThemeMode = scheme === 'dark' ? 'dark' : 'light';
   const colors = Colors[mode];
 
-  // Tema de React Navigation derivado de nuestra paleta:
-  // así las cabeceras, fondos y transiciones usan los mismos colores que la app.
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    PlayfairDisplay_600SemiBold,
+    PlayfairDisplay_700Bold,
+  });
+
   const navigationTheme = useMemo(() => {
     const base = mode === 'dark' ? DarkTheme : DefaultTheme;
 
@@ -37,8 +54,15 @@ export default function RootLayout() {
   }, [mode, colors]);
 
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, fontError]);
+
+  // Evita parpadeo de fuentes: esperamos a que carguen (o a que falle para no bloquear).
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
 
   return (
     <ThemeProvider value={navigationTheme}>
@@ -50,15 +74,6 @@ export default function RootLayout() {
   );
 }
 
-/**
- * Decide qué se ve al abrir la app:
- *
- * - mientras se recupera la sesión → indicador de carga,
- * - sin sesión → pantalla de acceso (lo primero),
- * - con sesión → pestañas de la app (Inicio, Servicios, Cuenta).
- *
- * Al cerrar sesión se vuelve automáticamente a la pantalla de acceso.
- */
 function RootNavigator() {
   const { session, initializing } = useAuth();
 

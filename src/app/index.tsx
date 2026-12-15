@@ -2,307 +2,205 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { StickyReserveCta, STICKY_CTA_SPACE } from '@/components/sticky-reserve-cta';
 import { ThemedText } from '@/components/themed-text';
 import { AppHeader, Badge, Button, Card, Screen } from '@/components/ui';
 import { BorderWidth, Radius, Spacing } from '@/constants/theme';
 import { SERVICES } from '@/data/services';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * Servicios destacados de la portada.
- *
- * Lista editorial fija. El catálogo y el asistente de reservas leen los
- * servicios reales de Supabase; aquí solo mostramos tres nombres para
- * presentar el salón sin hacer esperar a la portada.
- */
 const FEATURED_SERVICE_IDS = new Set(['balayage', 'tintes', 'tratamiento-capilar']);
-
 const FEATURED_SERVICES = SERVICES.filter((service) => FEATURED_SERVICE_IDS.has(service.id));
 
-/**
- * Promociones del salón.
- *
- * La lista está vacía a propósito: la portada ya sabe dibujar promociones,
- * pero todavía no hay datos reales. En una etapa posterior bastará con rellenar
- * este arreglo (o pedir los datos a Supabase) sin tocar el diseño.
- */
-type Promotion = {
-  id: string;
-  title: string;
-  description: string;
-  badge?: string;
-};
-
+type Promotion = { id: string; title: string; description: string; badge?: string };
 const PROMOTIONS: Promotion[] = [];
 
 const STEPS = [
-  {
-    title: 'Elige tu servicio',
-    text: 'Consulta el catálogo y encuentra el tratamiento que buscas.',
-  },
-  {
-    title: 'Escoge día y hora',
-    text: 'Te mostraremos únicamente los horarios disponibles.',
-  },
-  {
-    title: 'Confirma tu cita',
-    text: 'Guarda tu reserva y consúltala cuando quieras.',
-  },
+  { title: 'Elige tu servicio', text: 'Explora el catálogo y encuentra el tratamiento ideal para ti.' },
+  { title: 'Escoge día y hora', text: 'Te mostramos solo los horarios realmente disponibles.' },
+  { title: 'Confirma tu cita', text: 'Reserva en segundos y consúltala cuando quieras.' },
 ] as const;
 
 export default function HomeScreen() {
   const theme = useTheme();
 
   return (
-    <Screen>
-      <AppHeader eyebrow="Salón de belleza" title="BeautyBook" />
+    <View style={styles.root}>
+      <Screen contentContainerStyle={styles.content}>
+        <AppHeader eyebrow="Salón de belleza" title="BeautyBook" />
 
-      <View style={styles.hero}>
-        <ThemedText type="display">Tu belleza,{'\n'}a tu tiempo.</ThemedText>
-
-        <ThemedText themeColor="textSecondary">
-          BeautyBook es el espacio de tu salón para consultar servicios y reservar cita sin llamadas
-          ni esperas. Elige lo que necesitas, mira la disponibilidad y confirma en pocos pasos.
-        </ThemedText>
-
-        <View style={styles.heroActions}>
-          <Button
-            label="Reservar cita"
-            onPress={() => router.push('/reservar')}
-            style={styles.heroButton}
-          />
-
-          <Button
-            label="Consultar servicios"
-            variant="secondary"
-            onPress={() => router.push('/servicios')}
-            style={styles.heroButton}
-          />
-        </View>
-      </View>
-
-      <Section title="Servicios destacados">
-        <View style={styles.grid}>
-          {FEATURED_SERVICES.map((service) => (
-            <Card key={service.id} padded={false} style={styles.serviceCard}>
-              <View
-                style={[
-                  styles.serviceDot,
-                  { backgroundColor: theme.brandSoft, borderColor: theme.border },
-                ]}>
-                <ThemedText type="smallBold" themeColor="brand">
-                  {service.name.charAt(0)}
-                </ThemedText>
-              </View>
-
-              <ThemedText type="bodyStrong">{service.name}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {service.description}
-              </ThemedText>
-            </Card>
-          ))}
-        </View>
-
-        <Button
-          label="Ver todos los servicios"
-          variant="ghost"
-          size="sm"
-          onPress={() => router.push('/servicios')}
-          style={styles.linkButton}
-        />
-      </Section>
-
-      <Section title="Cómo funciona">
-        <Card variant="soft" style={styles.steps}>
-          {STEPS.map((step, index) => (
-            <View key={step.title} style={styles.step}>
-              <View
-                style={[
-                  styles.stepNumber,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}>
-                <ThemedText type="smallBold" themeColor="brand">
-                  {index + 1}
-                </ThemedText>
-              </View>
-
-              <View style={styles.stepText}>
-                <ThemedText type="bodyStrong">{step.title}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {step.text}
-                </ThemedText>
-              </View>
-            </View>
-          ))}
-        </Card>
-      </Section>
-
-      <Section title="Tus reservas">
-        <Card variant="soft" style={styles.reservations}>
-          <View style={styles.reservationsHeader}>
-            <ThemedText type="bodyStrong">Mis reservas</ThemedText>
-            <Badge label="Disponible" />
-          </View>
-
-          <ThemedText type="small" themeColor="textSecondary">
-            Ya puedes reservar tu cita y consultar aquí tus próximas citas, tu historial y pedir
-            cambios o cancelaciones.
+        <View style={styles.hero}>
+          <Badge label="Belleza con calma" tone="neutral" />
+          <ThemedText type="display" style={styles.heroTitle}>
+            Tu belleza,{'\n'}a tu tiempo.
+          </ThemedText>
+          <ThemedText type="body" themeColor="textSecondary" style={styles.heroLead}>
+            Un espacio cálido para cuidar de ti. Consulta nuestros servicios y reserva tu cita en
+            pocos pasos, sin llamadas ni esperas.
           </ThemedText>
 
-          <View style={styles.heroActions}>
-            <Button
-              label="Ver mis citas"
-              size="sm"
-              onPress={() => router.push('/mis-citas')}
-              style={styles.reservationsButton}
-            />
-            <Button
-              label="Reservar una cita"
-              size="sm"
-              variant="secondary"
-              onPress={() => router.push('/reservar')}
-              style={styles.reservationsButton}
-            />
-          </View>
-        </Card>
-      </Section>
-
-      <Section title="Promociones">
-        {PROMOTIONS.length === 0 ? (
-          <Card variant="soft" style={styles.promotionsEmpty}>
-            <View style={styles.promotionsHeader}>
-              <ThemedText type="bodyStrong">Muy pronto</ThemedText>
-              <Badge label="Sin promociones" tone="neutral" />
+          <View style={[styles.heroVisual, { backgroundColor: theme.brandSoft, borderColor: theme.border }]}>
+            <View style={styles.heroVisualInner}>
+              <ThemedText type="overline" themeColor="brand">BeautyBook</ThemedText>
+              <ThemedText type="subtitle" style={styles.heroVisualTitle}>Color, corte y cuidado capilar</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Un momento para ti, con atención personalizada.
+              </ThemedText>
             </View>
+            <View style={[styles.heroAccent, { backgroundColor: theme.backgroundElement }]} />
+            <View style={[styles.heroAccentSmall, { backgroundColor: theme.brandSoft }]} />
+          </View>
 
-            <ThemedText type="small" themeColor="textSecondary">
-              Este espacio está reservado para las promociones y novedades del salón.
-            </ThemedText>
-          </Card>
-        ) : (
-          <View style={styles.promotionList}>
-            {PROMOTIONS.map((promotion) => (
-              <Card key={promotion.id} style={styles.promotionCard}>
-                {promotion.badge ? <Badge label={promotion.badge} /> : null}
-                <ThemedText type="bodyStrong">{promotion.title}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {promotion.description}
-                </ThemedText>
+          <View style={styles.heroActions}>
+            <Button label="Reservar cita" onPress={() => router.push('/reservar')} style={styles.heroButton} />
+            <Button label="Consultar servicios" variant="secondary" onPress={() => router.push('/servicios')} style={styles.heroButton} />
+          </View>
+        </View>
+
+        <Section title="Servicios destacados" subtitle="Lo más querido por nuestras clientas.">
+          <View style={styles.grid}>
+            {FEATURED_SERVICES.map((service) => (
+              <Card key={service.id} padded={false} style={styles.serviceCard}>
+                <View style={[styles.serviceImage, { backgroundColor: theme.surfaceMuted }]}>
+                  <ThemedText style={[styles.serviceInitial, { color: theme.brand }]}>{service.name.charAt(0)}</ThemedText>
+                </View>
+                <View style={styles.serviceCardBody}>
+                  <ThemedText type="bodyStrong">{service.name}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">{service.description}</ThemedText>
+                </View>
               </Card>
             ))}
           </View>
-        )}
-      </Section>
-    </Screen>
+          <Button label="Ver todos los servicios" variant="ghost" size="sm" onPress={() => router.push('/servicios')} style={styles.linkButton} />
+        </Section>
+
+        <Section title="Cómo funciona" subtitle="Reservar es fácil y rápido.">
+          <Card variant="soft" style={styles.steps}>
+            {STEPS.map((step, index) => (
+              <View key={step.title} style={styles.step}>
+                <View style={[styles.stepNumber, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                  <ThemedText type="smallBold" themeColor="brand">{index + 1}</ThemedText>
+                </View>
+                <View style={styles.stepText}>
+                  <ThemedText type="bodyStrong">{step.title}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">{step.text}</ThemedText>
+                </View>
+              </View>
+            ))}
+          </Card>
+        </Section>
+
+        <Section title="Tus reservas" subtitle="Tu espacio personal.">
+          <Card variant="soft" style={styles.reservations}>
+            <View style={styles.reservationsHeader}>
+              <ThemedText type="bodyStrong">Mis reservas</ThemedText>
+              <Badge label="Disponible" />
+            </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              Consulta tus próximas citas, tu historial y solicita cambios o cancelaciones cuando lo necesites.
+            </ThemedText>
+            <View style={styles.heroActions}>
+              <Button label="Ver mis citas" size="sm" onPress={() => router.push('/mis-citas')} style={styles.reservationsButton} />
+            </View>
+          </Card>
+        </Section>
+
+        <Section title="Promociones" subtitle="Novedades del salón.">
+          {PROMOTIONS.length === 0 ? (
+            <Card variant="soft" style={styles.promotionsEmpty}>
+              <View style={styles.promotionsHeader}>
+                <ThemedText type="bodyStrong">Muy pronto</ThemedText>
+                <Badge label="Sin promociones" tone="neutral" />
+              </View>
+              <ThemedText type="small" themeColor="textSecondary">
+                Este espacio está reservado para promociones y novedades del salón.
+              </ThemedText>
+            </Card>
+          ) : (
+            <View style={styles.promotionList}>
+              {PROMOTIONS.map((promotion) => (
+                <Card key={promotion.id} style={styles.promotionCard}>
+                  {promotion.badge ? <Badge label={promotion.badge} /> : null}
+                  <ThemedText type="bodyStrong">{promotion.title}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">{promotion.description}</ThemedText>
+                </Card>
+              ))}
+            </View>
+          )}
+        </Section>
+      </Screen>
+      <StickyReserveCta />
+    </View>
   );
 }
 
-type SectionProps = {
-  title: string;
-  children: ReactNode;
-};
+type SectionProps = { title: string; subtitle?: string; children: ReactNode };
 
-/** Agrupa contenido con el mismo título y separación en todas las secciones. */
-function Section({ title, children }: SectionProps) {
+function Section({ title, subtitle, children }: SectionProps) {
   return (
     <View style={styles.section}>
       <ThemedText type="subtitle">{title}</ThemedText>
+      {subtitle ? <ThemedText type="small" themeColor="textSecondary" style={styles.sectionSubtitle}>{subtitle}</ThemedText> : null}
       <View style={styles.sectionBody}>{children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    marginTop: Spacing.xxl,
-    gap: Spacing.lg,
-  },
-  heroActions: {
-    marginTop: Spacing.xs,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.md,
-  },
-  heroButton: {
-    flexBasis: 200,
-    flexGrow: 1,
-    maxWidth: 320,
-  },
-  section: {
-    marginTop: Spacing.xxxl,
-  },
-  sectionBody: {
-    marginTop: Spacing.md,
-    gap: Spacing.md,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.md,
-  },
-  serviceCard: {
-    flexBasis: 200,
-    flexGrow: 1,
-    gap: Spacing.sm,
-    padding: Spacing.lg,
-  },
-  serviceDot: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.pill,
+  root: { flex: 1 },
+  content: { paddingBottom: STICKY_CTA_SPACE },
+  hero: { marginTop: Spacing.xxl, gap: Spacing.lg },
+  heroTitle: { marginTop: Spacing.xs },
+  heroLead: { maxWidth: 560, lineHeight: 26 },
+  heroVisual: {
+    marginTop: Spacing.sm,
+    borderRadius: Radius.xl,
     borderWidth: BorderWidth.hairline,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: Spacing.xl,
+    minHeight: 240,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
   },
-  linkButton: {
-    alignSelf: 'flex-start',
+  heroVisualInner: { gap: Spacing.sm, maxWidth: 320 },
+  heroVisualTitle: { fontSize: 24, lineHeight: 30 },
+  heroAccent: {
+    position: 'absolute',
+    right: -10,
+    top: -10,
+    width: 190,
+    height: 190,
+    borderRadius: 999,
+    opacity: 0.75,
   },
-  steps: {
-    gap: Spacing.lg,
+  heroAccentSmall: {
+    position: 'absolute',
+    right: 90,
+    top: 40,
+    width: 90,
+    height: 90,
+    borderRadius: 999,
+    opacity: 0.9,
   },
-  step: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.md,
-  },
-  stepNumber: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.pill,
-    borderWidth: BorderWidth.hairline,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepText: {
-    flex: 1,
-    gap: Spacing.xs / 2,
-  },
-  reservations: {
-    gap: Spacing.xs,
-  },
-  reservationsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
-  },
-  reservationsButton: {
-    alignSelf: 'flex-start',
-    marginTop: Spacing.xs,
-  },
-  promotionsEmpty: {
-    gap: Spacing.xs,
-  },
-  promotionsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
-  },
-  promotionList: {
-    gap: Spacing.md,
-  },
-  promotionCard: {
-    gap: Spacing.sm,
-  },
+  heroActions: { marginTop: Spacing.xs, flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
+  heroButton: { flexBasis: 200, flexGrow: 1, maxWidth: 320 },
+  section: { marginTop: Spacing.xxxl },
+  sectionSubtitle: { marginTop: Spacing.xs },
+  sectionBody: { marginTop: Spacing.lg, gap: Spacing.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
+  serviceCard: { flexBasis: 220, flexGrow: 1, overflow: 'hidden' },
+  serviceImage: { height: 150, alignItems: 'center', justifyContent: 'center' },
+  serviceInitial: { fontSize: 44, lineHeight: 52, fontWeight: '700' },
+  serviceCardBody: { padding: Spacing.lg, gap: Spacing.xs },
+  linkButton: { alignSelf: 'flex-start' },
+  steps: { gap: Spacing.lg },
+  step: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
+  stepNumber: { width: 34, height: 34, borderRadius: Radius.pill, borderWidth: BorderWidth.hairline, alignItems: 'center', justifyContent: 'center' },
+  stepText: { flex: 1, gap: Spacing.xs / 2 },
+  reservations: { gap: Spacing.sm },
+  reservationsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
+  reservationsButton: { alignSelf: 'flex-start', marginTop: Spacing.xs },
+  promotionsEmpty: { gap: Spacing.sm },
+  promotionsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
+  promotionList: { gap: Spacing.md },
+  promotionCard: { gap: Spacing.sm },
 });

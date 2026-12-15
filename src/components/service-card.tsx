@@ -2,25 +2,17 @@ import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-n
 
 import { ThemedText } from '@/components/themed-text';
 import { Badge, Button, Card } from '@/components/ui';
-import { BorderWidth, Fonts, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamilies, Spacing } from '@/constants/theme';
 import type { Service } from '@/data/services';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDuration, formatPrice } from '@/utils/format';
 
 type ServiceCardProps = {
   service: Service;
-  /** Si se pasa, la tarjeta muestra un botón "Reservar". */
   onBook?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Tarjeta de un servicio del catálogo.
- *
- * Muestra todos los datos que pide el plan: nombre, descripción, imagen, precio
- * y duración. Si el servicio todavía no tiene fotografía (`imageUrl: null`),
- * dibuja un marcador con la inicial para que la tarjeta no quede vacía.
- */
 export function ServiceCard({ service, onBook, style }: ServiceCardProps) {
   const theme = useTheme();
 
@@ -48,7 +40,7 @@ export function ServiceCard({ service, onBook, style }: ServiceCardProps) {
 
         <ThemedText type="subtitle">{service.name}</ThemedText>
 
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText type="small" themeColor="textSecondary" style={styles.description}>
           {service.description}
         </ThemedText>
 
@@ -73,24 +65,27 @@ export function ServiceCard({ service, onBook, style }: ServiceCardProps) {
 const styles = StyleSheet.create({
   image: {
     width: '100%',
-    height: 150,
+    height: 190,
   },
   placeholder: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   initial: {
-    fontFamily: Fonts.serif,
-    fontSize: 56,
-    lineHeight: 64,
+    fontFamily: FontFamilies.heading,
+    fontSize: 60,
+    lineHeight: 68,
     fontWeight: '700',
   },
   body: {
     padding: Spacing.lg,
     gap: Spacing.sm,
   },
+  description: {
+    marginTop: 2,
+  },
   meta: {
-    marginTop: Spacing.xs,
+    marginTop: Spacing.sm,
     paddingTop: Spacing.md,
     borderTopWidth: BorderWidth.hairline,
     flexDirection: 'row',

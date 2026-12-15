@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Image as RNImage, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
@@ -28,13 +28,21 @@ import {
   type ScheduleBlock,
 } from '@/lib/admin';
 import type { AppointmentStatus } from '@/lib/appointments';
+import * as ImagePicker from 'expo-image-picker';
+import {
+  deleteGalleryItem,
+  fetchAllGalleryItems,
+  setGalleryPublished,
+  uploadGalleryImage,
+  type GalleryItem,
+} from '@/lib/gallery';
 import {
   appointmentDateKey,
   formatAppointmentDate,
   formatAppointmentTime,
 } from '@/utils/format';
 
-type AdminSection = 'agenda' | 'citas' | 'clientes' | 'servicios' | 'horarios' | 'bloqueos';
+type AdminSection = 'agenda' | 'citas' | 'clientes' | 'servicios' | 'horarios' | 'bloqueos' | 'galeria';
 
 const SECTIONS: { key: AdminSection; label: string }[] = [
   { key: 'agenda', label: 'Agenda' },
@@ -43,6 +51,7 @@ const SECTIONS: { key: AdminSection; label: string }[] = [
   { key: 'servicios', label: 'Servicios' },
   { key: 'horarios', label: 'Horarios' },
   { key: 'bloqueos', label: 'Bloqueos' },
+  { key: 'galeria', label: 'Galería' },
 ];
 
 const STATUS_LABEL: Record<AppointmentStatus, string> = {
@@ -174,6 +183,7 @@ export default function AdminScreen() {
       {section === 'servicios' ? <ServicesSection /> : null}
       {section === 'horarios' ? <HoursSection /> : null}
       {section === 'bloqueos' ? <BlocksSection /> : null}
+      {section === 'galeria' ? <GallerySection /> : null}
     </Screen>
   );
 }
@@ -708,6 +718,140 @@ function BlocksSection() {
           <Button label="Eliminar" variant="secondary" size="sm" onPress={() => void removeBlock(b.id)} />
         </Card>
       ))}
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Galería                                                                     */
+/* -------------------------------------------------------------------------- */
+function GallerySection() {
+  const [items, setItems] = useState<GalleryItem[]>([]);
+  const [services, setServices] = useState<AdminService[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [serviceId, setServiceId] = useState('');
+  const [caption, setCaption] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [publishNow, setPublishNow] = useState(false);
+  const [image, setImage] = useState<{ uri: string; mimeType?: string | null; fileName?: string | null } | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const [g, s] = await Promise.all([fetchAllGalleryItems(), fetchAllServices()]);
+    setLoading(false);
+    if (g.error) { setError(g.error); return; }
+    setItems(g.items);
+    setServices(s.services);
+    if (!serviceId && s.services[0]) setServiceId(s.services[0].id);
+  }, [serviceId]);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  async function pickImage() {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      setNotice({ tone: 'danger', text: 'Necesitamos permiso para acceder a tus fotos.' });
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.85,
+      allowsEditing: true,
+      aspect: [4, 5],
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const a = result.assets[0];
+    setImage({ uri: a.uri, mimeType: a.mimeType, fileName: a.fileName });
+    setNotice(null);
+  }
+
+  async function handleUpload() {
+    if (!image) { setNotice({ tone: 'danger', text: 'Elige una foto primero.' }); return; }
+    if (!consent) { setNotice({ tone: 'danger', text: 'Debes confirmar el consentimiento de la clienta antes de guardar/publicar.' }); return; }
+    setUploading(true);
+    setNotice(null);
+    const res = await uploadGalleryImage({ image, serviceId, caption, consentConfirmed: consent, publishNow });
+    setUploading(false);
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    setNotice({ tone: 'success', text: publishNow ? 'Foto publicada en la galería.' : 'Foto guardada (no publicada).' });
+    setImage(null); setCaption(''); setConsent(false); setPublishNow(false);
+    void load();
+  }
+
+  async function togglePublish(item: GalleryItem) {
+    const res = await setGalleryPublished(item, !item.isPublished);
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    setNotice({ tone: 'success', text: !item.isPublished ? 'Foto publicada.' : 'Foto quitada de la galería pública.' });
+    void load();
+  }
+
+  async function remove(item: GalleryItem) {
+    const doIt = async () => {
+      const res = await deleteGalleryItem(item);
+      if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+      setNotice({ tone: 'success', text: 'Foto eliminada.' });
+      void load();
+    };
+    if (Platform.OS === 'web') { if (window.confirm('¿Eliminar esta foto de la galería?')) await doIt(); return; }
+    Alert.alert('Eliminar foto', '¿Eliminar esta foto de la galería?', [
+      { text: 'No', style: 'cancel' },
+      { text: 'Sí, eliminar', style: 'destructive', onPress: () => void doIt() },
+    ]);
+  }
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Galería de trabajos</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Sube fotos reales solo con consentimiento de la clienta. Una foto solo puede publicarse si el consentimiento está confirmado.
+      </ThemedText>
+      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+
+      <Card variant="soft" style={styles.block}>
+        <ThemedText type="bodyStrong">Subir foto</ThemedText>
+        <PickerField label="Servicio" value={serviceId} options={services.map((sv) => ({ value: sv.id, label: sv.name }))} onChange={setServiceId} />
+        <TextField label="Descripción (opcional)" value={caption} onChangeText={setCaption} placeholder="Ej.: Balayage miel en cabello largo" />
+        <View style={styles.rowWrap}>
+          <Pressable onPress={() => setConsent((v) => !v)} style={styles.chip}>
+            <ThemedText type="caption" themeColor={consent ? 'brand' : 'textSecondary'}>{consent ? '☑ Consentimiento confirmado' : '☐ Confirmo consentimiento de la clienta'}</ThemedText>
+          </Pressable>
+          <Pressable onPress={() => setPublishNow((v) => !v)} style={styles.chip}>
+            <ThemedText type="caption" themeColor={publishNow ? 'brand' : 'textSecondary'}>{publishNow ? '☑ Publicar ahora' : '☐ Publicar ahora'}</ThemedText>
+          </Pressable>
+        </View>
+        <View style={styles.rowWrap}>
+          <Button label={image ? 'Cambiar foto' : 'Elegir foto'} variant="secondary" onPress={() => void pickImage()} />
+          <Button label="Subir a galería" onPress={() => void handleUpload()} loading={uploading} />
+        </View>
+        {image ? <ThemedText type="caption" themeColor="textMuted">Foto seleccionada: {image.fileName ?? 'imagen'}</ThemedText> : null}
+      </Card>
+
+      {loading ? <LoadingRow text="Cargando galería…" /> : null}
+      {items.map((item) => (
+        <Card key={item.id} style={styles.block}>
+          <RNImage source={{ uri: item.imageUrl }} style={{ width: '100%', height: 220, borderRadius: 12, backgroundColor: '#eee' }} resizeMode="cover" />
+          <View style={styles.rowBetween}>
+            <ThemedText type="bodyStrong" style={styles.grow}>{item.serviceName}</ThemedText>
+            <Badge label={item.isPublished ? 'Publicada' : 'No publicada'} tone={item.isPublished ? 'brand' : 'neutral'} />
+          </View>
+          <ThemedText type="caption" themeColor="textSecondary">
+            {item.serviceCategory}{item.caption ? ` · ${item.caption}` : ''}
+          </ThemedText>
+          <ThemedText type="caption" themeColor={item.consentConfirmed ? 'success' : 'danger'}>
+            {item.consentConfirmed ? 'Consentimiento: confirmado' : 'Consentimiento: NO confirmado'}
+          </ThemedText>
+          <View style={styles.rowWrap}>
+            <Button label={item.isPublished ? 'Quitar publicación' : 'Publicar'} variant="secondary" size="sm" onPress={() => void togglePublish(item)} />
+            <Button label="Eliminar" variant="secondary" size="sm" onPress={() => void remove(item)} />
+          </View>
+        </Card>
+      ))}
+      {!loading && items.length === 0 ? <Notice tone="info">No hay fotos en la galería. Sube la primera (con consentimiento).</Notice> : null}
     </View>
   );
 }
