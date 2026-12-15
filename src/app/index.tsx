@@ -9,6 +9,16 @@ import { BorderWidth, Radius, Spacing } from '@/constants/theme';
 import { SERVICES } from '@/data/services';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchPublishedReviews, type Review } from '@/lib/reviews';
+import {
+  fetchPublishedFaqs,
+  fetchPublicBusinessHours,
+  fetchSalonInfo,
+  openExternalUrl,
+  whatsappUrl,
+  type BusinessHourPublic,
+  type SalonFaq,
+  type SalonInfo,
+} from '@/lib/salon';
 import { useEffect, useState } from 'react';
 
 const FEATURED_SERVICE_IDS = new Set(['balayage', 'tintes', 'tratamiento-capilar']);
@@ -23,17 +33,42 @@ const STEPS = [
   { title: 'Confirma tu cita', text: 'Reserva en segundos y consúltala cuando quieras.' },
 ] as const;
 
+const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+function formatHour(value: string) {
+  const [h, m] = value.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return value;
+  const date = new Date();
+  date.setHours(h, m, 0, 0);
+  return new Intl.DateTimeFormat('es-CR', { hour: 'numeric', minute: '2-digit' }).format(date);
+}
+
+function hoursSummary(hours: BusinessHourPublic[]) {
+  const open = hours.filter((h) => !h.isClosed);
+  if (open.length === 0) return ['Horario no disponible por el momento.'];
+  return open.map((h) => {
+    const base = `${DAY_NAMES[h.weekday]}: ${formatHour(h.opensAt)} – ${formatHour(h.closesAt)}`;
+    return h.breakStart && h.breakEnd ? `${base} (descanso ${formatHour(h.breakStart)}–${formatHour(h.breakEnd)})` : base;
+  });
+}
+
 export default function HomeScreen() {
   const theme = useTheme();
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [salon, setSalon] = useState<SalonInfo | null>(null);
+  const [hours, setHours] = useState<BusinessHourPublic[]>([]);
+  const [faqs, setFaqs] = useState<SalonFaq[]>([]);
 
   useEffect(() => {
     let active = true;
-    fetchPublishedReviews().then((r) => {
-      if (active) setReviews(r.reviews);
-    });
+    fetchPublishedReviews().then((r) => { if (active) setReviews(r.reviews); });
+    fetchSalonInfo().then((r) => { if (active) setSalon(r.salon); });
+    fetchPublicBusinessHours().then((r) => { if (active) setHours(r.hours); });
+    fetchPublishedFaqs().then((r) => { if (active) setFaqs(r.faqs); });
     return () => { active = false; };
   }, []);
+
+  const wa = salon?.whatsapp ? whatsappUrl(salon.whatsapp) : null;
 
   return (
     <View style={styles.root}>
@@ -43,7 +78,8 @@ export default function HomeScreen() {
         <View style={styles.hero}>
           <Badge label="Belleza con calma" tone="neutral" />
           <ThemedText type="display" style={styles.heroTitle}>
-            Tu belleza,{'\n'}a tu tiempo.
+            Tu belleza,{
+}a tu tiempo.
           </ThemedText>
           <ThemedText type="body" themeColor="textSecondary" style={styles.heroLead}>
             Un espacio cálido para cuidar de ti. Consulta nuestros servicios y reserva tu cita en
@@ -140,6 +176,53 @@ export default function HomeScreen() {
           )}
         </Section>
 
+        <Section title="Visítanos" subtitle="Estamos aquí para atenderte.">
+          <Card style={styles.infoCard}>
+            {salon?.address ? <InfoLine label="Dirección" value={salon.address} /> : null}
+            {salon?.phone ? <InfoLine label="Teléfono" value={salon.phone} /> : null}
+            {salon?.email ? <InfoLine label="Correo" value={salon.email} /> : null}
+
+            <View style={styles.infoBlock}>
+              <ThemedText type="smallBold">Horario</ThemedText>
+              {hoursSummary(hours).map((line) => (
+                <ThemedText key={line} type="small" themeColor="textSecondary">{line}</ThemedText>
+              ))}
+            </View>
+
+            <View style={styles.heroActions}>
+              {wa ? <Button label="WhatsApp" size="sm" onPress={() => void openExternalUrl(wa)} style={styles.infoButton} /> : null}
+              {salon?.mapUrl ? <Button label="Ver en mapa" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.mapUrl!)} style={styles.infoButton} /> : null}
+              {salon?.instagramUrl ? <Button label="Instagram" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.instagramUrl!)} style={styles.infoButton} /> : null}
+              {salon?.facebookUrl ? <Button label="Facebook" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.facebookUrl!)} style={styles.infoButton} /> : null}
+            </View>
+
+            {!salon?.address && !salon?.phone && !wa && !salon?.mapUrl ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                Pronto encontrarás aquí la dirección, horario y contacto del salón.
+              </ThemedText>
+            ) : null}
+          </Card>
+
+          {salon?.cancellationPolicy ? (
+            <Card variant="soft" style={styles.infoCard}>
+              <ThemedText type="bodyStrong">Política de cancelación</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">{salon.cancellationPolicy}</ThemedText>
+            </Card>
+          ) : null}
+
+          {faqs.length > 0 ? (
+            <View style={styles.faqList}>
+              <ThemedText type="bodyStrong">Preguntas frecuentes</ThemedText>
+              {faqs.map((faq) => (
+                <Card key={faq.id} variant="soft" style={styles.faqCard}>
+                  <ThemedText type="smallBold">{faq.question}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">{faq.answer}</ThemedText>
+                </Card>
+              ))}
+            </View>
+          ) : null}
+        </Section>
+
         <Section title="Reseñas" subtitle="Lo que dicen nuestras clientas.">
           {reviews.length === 0 ? (
             <Card variant="soft" style={styles.promotionsEmpty}>
@@ -175,6 +258,15 @@ function Section({ title, subtitle, children }: SectionProps) {
       <ThemedText type="subtitle">{title}</ThemedText>
       {subtitle ? <ThemedText type="small" themeColor="textSecondary" style={styles.sectionSubtitle}>{subtitle}</ThemedText> : null}
       <View style={styles.sectionBody}>{children}</View>
+    </View>
+  );
+}
+
+function InfoLine({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.infoLine}>
+      <ThemedText type="smallBold">{label}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">{value}</ThemedText>
     </View>
   );
 }
@@ -236,4 +328,10 @@ const styles = StyleSheet.create({
   promotionsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
   promotionList: { gap: Spacing.md },
   promotionCard: { gap: Spacing.sm },
+  infoCard: { gap: Spacing.md },
+  infoLine: { gap: 2 },
+  infoBlock: { gap: Spacing.xs },
+  infoButton: { flexGrow: 1, flexBasis: 140 },
+  faqList: { gap: Spacing.sm },
+  faqCard: { gap: Spacing.xs },
 });

@@ -44,12 +44,21 @@ import {
   type ReviewStatus,
 } from '@/lib/reviews';
 import {
+  deleteFaq,
+  fetchAllFaqsForAdmin,
+  fetchSalonInfo,
+  updateSalonInfo,
+  upsertFaq,
+  type SalonFaq,
+  type SalonInfo,
+} from '@/lib/salon';
+import {
   appointmentDateKey,
   formatAppointmentDate,
   formatAppointmentTime,
 } from '@/utils/format';
 
-type AdminSection = 'agenda' | 'citas' | 'clientes' | 'servicios' | 'horarios' | 'bloqueos' | 'galeria' | 'resenas';
+type AdminSection = 'agenda' | 'citas' | 'clientes' | 'servicios' | 'horarios' | 'bloqueos' | 'galeria' | 'resenas' | 'salon';
 
 const SECTIONS: { key: AdminSection; label: string }[] = [
   { key: 'agenda', label: 'Agenda' },
@@ -60,6 +69,7 @@ const SECTIONS: { key: AdminSection; label: string }[] = [
   { key: 'bloqueos', label: 'Bloqueos' },
   { key: 'galeria', label: 'Galería' },
   { key: 'resenas', label: 'Reseñas' },
+  { key: 'salon', label: 'Salón' },
 ];
 
 const STATUS_LABEL: Record<AppointmentStatus, string> = {
@@ -193,6 +203,7 @@ export default function AdminScreen() {
       {section === 'bloqueos' ? <BlocksSection /> : null}
       {section === 'galeria' ? <GallerySection /> : null}
       {section === 'resenas' ? <ReviewsSection /> : null}
+      {section === 'salon' ? <SalonSection /> : null}
     </Screen>
   );
 }
@@ -935,6 +946,136 @@ function ReviewsSection() {
         </Card>
       ))}
       {!loading && reviews.length === 0 ? <Notice tone="info">No hay reseñas todavía.</Notice> : null}
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Salón (info editable)                                                       */
+/* -------------------------------------------------------------------------- */
+function SalonSection() {
+  const [salon, setSalon] = useState<SalonInfo | null>(null);
+  const [faqs, setFaqs] = useState<SalonFaq[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [facebookUrl, setFacebookUrl] = useState('');
+  const [mapUrl, setMapUrl] = useState('');
+  const [cancellationPolicy, setCancellationPolicy] = useState('');
+
+  const [newQ, setNewQ] = useState('');
+  const [newA, setNewA] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const [sRes, fRes] = await Promise.all([fetchSalonInfo(), fetchAllFaqsForAdmin()]);
+    setLoading(false);
+    if (sRes.error) { setError(sRes.error); return; }
+    if (!sRes.salon) { setError('No se encontró el salón.'); return; }
+    const s0 = sRes.salon;
+    setSalon(s0);
+    setName(s0.name); setDescription(s0.description ?? ''); setAddress(s0.address ?? '');
+    setPhone(s0.phone ?? ''); setEmail(s0.email ?? ''); setWhatsapp(s0.whatsapp ?? '');
+    setInstagramUrl(s0.instagramUrl ?? ''); setFacebookUrl(s0.facebookUrl ?? '');
+    setMapUrl(s0.mapUrl ?? ''); setCancellationPolicy(s0.cancellationPolicy ?? '');
+    if (fRes.error) setError(fRes.error); else setFaqs(fRes.faqs);
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  async function saveSalon() {
+    if (!salon) return;
+    if (!name.trim()) { setNotice({ tone: 'danger', text: 'El nombre del salón es obligatorio.' }); return; }
+    setSaving(true); setNotice(null);
+    const res = await updateSalonInfo(salon.id, { name, description, address, phone, email, whatsapp, instagramUrl, facebookUrl, mapUrl, cancellationPolicy });
+    setSaving(false);
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    setNotice({ tone: 'success', text: 'Información del salón guardada.' });
+    void load();
+  }
+
+  async function addFaq() {
+    if (!salon) return;
+    const res = await upsertFaq({ salonId: salon.id, question: newQ, answer: newA, sortOrder: faqs.length, isPublished: true });
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    setNewQ(''); setNewA(''); setNotice({ tone: 'success', text: 'Pregunta agregada.' });
+    void load();
+  }
+
+  async function toggleFaq(faq: SalonFaq) {
+    const res = await upsertFaq({ id: faq.id, salonId: faq.salonId, question: faq.question, answer: faq.answer, sortOrder: faq.sortOrder, isPublished: !faq.isPublished });
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    void load();
+  }
+
+  async function removeFaq(id: string) {
+    const doIt = async () => {
+      const res = await deleteFaq(id);
+      if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+      void load();
+    };
+    if (Platform.OS === 'web') { if (window.confirm('¿Eliminar esta pregunta?')) await doIt(); return; }
+    Alert.alert('Eliminar pregunta', '¿Eliminar esta pregunta frecuente?', [
+      { text: 'No', style: 'cancel' },
+      { text: 'Sí, eliminar', style: 'destructive', onPress: () => void doIt() },
+    ]);
+  }
+
+  if (loading) return <LoadingRow text="Cargando información del salón…" />;
+  if (error && !salon) return <Notice tone="danger">{error}</Notice>;
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Información del salón</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">Esta información se muestra en la página principal.</ThemedText>
+      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+
+      <Card style={styles.block}>
+        <TextField label="Nombre" value={name} onChangeText={setName} />
+        <TextField label="Descripción" value={description} onChangeText={setDescription} multiline />
+        <TextField label="Dirección" value={address} onChangeText={setAddress} />
+        <TextField label="Teléfono" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <TextField label="WhatsApp (número o enlace)" value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" />
+        <TextField label="Correo" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+        <TextField label="Enlace de mapa (Google Maps/Waze)" value={mapUrl} onChangeText={setMapUrl} autoCapitalize="none" />
+        <TextField label="Instagram (URL)" value={instagramUrl} onChangeText={setInstagramUrl} autoCapitalize="none" />
+        <TextField label="Facebook (URL)" value={facebookUrl} onChangeText={setFacebookUrl} autoCapitalize="none" />
+        <TextField label="Política de cancelación" value={cancellationPolicy} onChangeText={setCancellationPolicy} multiline />
+        <Button label="Guardar información" onPress={() => void saveSalon()} loading={saving} />
+      </Card>
+
+      <Card variant="soft" style={styles.block}>
+        <ThemedText type="bodyStrong">Preguntas frecuentes</ThemedText>
+        <TextField label="Pregunta" value={newQ} onChangeText={setNewQ} />
+        <TextField label="Respuesta" value={newA} onChangeText={setNewA} multiline />
+        <Button label="Agregar pregunta" variant="secondary" onPress={() => void addFaq()} />
+      </Card>
+
+      {faqs.map((faq) => (
+        <Card key={faq.id} style={styles.block}>
+          <View style={styles.rowBetween}>
+            <ThemedText type="smallBold" style={styles.grow}>{faq.question}</ThemedText>
+            <Badge label={faq.isPublished ? 'Publicada' : 'Oculta'} tone={faq.isPublished ? 'brand' : 'neutral'} />
+          </View>
+          <ThemedText type="small" themeColor="textSecondary">{faq.answer}</ThemedText>
+          <View style={styles.rowWrap}>
+            <Button label={faq.isPublished ? 'Ocultar' : 'Publicar'} variant="secondary" size="sm" onPress={() => void toggleFaq(faq)} />
+            <Button label="Eliminar" variant="secondary" size="sm" onPress={() => void removeFaq(faq.id)} />
+          </View>
+        </Card>
+      ))}
+      {faqs.length === 0 ? <Notice tone="info">No hay preguntas frecuentes todavía.</Notice> : null}
     </View>
   );
 }
