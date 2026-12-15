@@ -50,12 +50,12 @@ const STATUS_LABEL: Record<AppointmentStatus, string> = {
   confirmed: 'Confirmada',
   cancelled: 'Cancelada',
   completed: 'Completada',
-  no_show: 'No asistiÃ³',
+  no_show: 'No asistió',
 };
 
 const STATUS_OPTIONS: AppointmentStatus[] = ['pending', 'confirmed', 'completed', 'cancelled', 'no_show'];
 
-const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'MiÃ©rcoles', 'Jueves', 'Viernes', 'SÃ¡bado'];
+const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 function pad(n: number) {
   return String(n).padStart(2, '0');
@@ -91,7 +91,7 @@ function startOfMonth(dateStr: string) {
   return toDateInputValue(d);
 }
 
-/** Construye ISO en zona del salÃ³n (Costa Rica, UTC-6 fijo) a partir de fecha y hora local. */
+/** Construye ISO en zona del salón (Costa Rica, UTC-6 fijo) a partir de fecha y hora local. */
 function salonLocalToIso(dateStr: string, timeStr: string) {
   // timeStr "HH:MM"
   return `${dateStr}T${timeStr}:00-06:00`;
@@ -99,7 +99,7 @@ function salonLocalToIso(dateStr: string, timeStr: string) {
 
 function formatDateHuman(dateStr: string) {
   const d = new Date(`${dateStr}T12:00:00`);
-  const names = ['domingo', 'lunes', 'martes', 'miÃ©rcoles', 'jueves', 'viernes', 'sÃ¡bado'];
+  const names = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   return `${names[d.getDay()]} ${d.getDate()} de ${months[d.getMonth()]} de ${d.getFullYear()}`;
 }
@@ -116,20 +116,20 @@ export default function AdminScreen() {
   if (profileLoading) {
     return (
       <Screen>
-        <AppHeader eyebrow="AdministraciÃ³n" title="Panel" />
+        <AppHeader eyebrow="Administración" title="Panel" />
         <View style={styles.center}>
           <ActivityIndicator color={theme.brand} />
-          <ThemedText type="small" themeColor="textSecondary">Cargandoâ€¦</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">Cargando…</ThemedText>
         </View>
       </Screen>
     );
   }
 
-  // ProtecciÃ³n real en UI: aunque la pestaÃ±a estÃ© oculta, la ruta existe.
+  // Protección real en UI: aunque la pestaña esté oculta, la ruta existe.
   if (!isAdmin) {
     return (
       <Screen>
-        <AppHeader eyebrow="AdministraciÃ³n" title="Acceso restringido" />
+        <AppHeader eyebrow="Administración" title="Acceso restringido" />
         <View style={styles.section}>
           <Notice tone="danger">No tienes permisos para acceder al panel administrativo.</Notice>
           <ThemedText type="small" themeColor="textSecondary">
@@ -142,7 +142,7 @@ export default function AdminScreen() {
 
   return (
     <Screen>
-      <AppHeader eyebrow="AdministraciÃ³n" title="Panel del salÃ³n" />
+      <AppHeader eyebrow="Administración" title="Panel del salón" />
 
       <View style={styles.tabs}>
         {SECTIONS.map((s) => {
@@ -241,7 +241,7 @@ function AgendaSection() {
       <View style={styles.rowWrap}>
         {(['day', 'week', 'month'] as const).map((m) => {
           const active = m === mode;
-          const label = m === 'day' ? 'DÃ­a' : m === 'week' ? 'Semana' : 'Mes';
+          const label = m === 'day' ? 'Día' : m === 'week' ? 'Semana' : 'Mes';
           return (
             <Pressable
               key={m}
@@ -254,32 +254,32 @@ function AgendaSection() {
       </View>
 
       <View style={styles.rowWrap}>
-        <Button label="â†" variant="secondary" size="sm" onPress={() => move(-1)} />
+        <Button label="←" variant="secondary" size="sm" onPress={() => move(-1)} />
         <Button label="Hoy" variant="secondary" size="sm" onPress={() => setAnchor(today)} />
-        <Button label="â†’" variant="secondary" size="sm" onPress={() => move(1)} />
+        <Button label="→" variant="secondary" size="sm" onPress={() => move(1)} />
       </View>
 
-      <ThemedText type="smallBold">{range.label}</ThemedText>
+      <ThemedText type="bodyStrong">{range.label}</ThemedText>
 
-      {loading ? <LoadingRow text="Cargando agendaâ€¦" /> : null}
+      {loading ? <LoadingRow text="Cargando agenda…" /> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
       {!loading && !error && items.length === 0 ? (
-        <Notice tone="info">No hay citas en este perÃ­odo.</Notice>
+        <Notice tone="info">No hay citas en este período.</Notice>
       ) : null}
 
       {grouped.map(([day, list]) => (
         <Card key={day} variant="soft" style={styles.groupCard}>
-          <ThemedText type="smallBold">{formatDateHuman(day)}</ThemedText>
+          <ThemedText type="bodyStrong">{formatDateHuman(day)}</ThemedText>
           {list.map((a) => (
             <View key={a.id} style={[styles.agendaRow, { borderTopColor: theme.border }]}>
-              <ThemedText type="smallBold" style={styles.timeCol}>
+              <ThemedText type="bodyStrong" style={styles.timeCol}>
                 {formatAppointmentTime(a.startsAt)}
               </ThemedText>
               <View style={styles.grow}>
-                <ThemedText type="small">{a.service?.name ?? 'Servicio'}</ThemedText>
+                <ThemedText type="smallBold">{a.service?.name ?? 'Servicio'}</ThemedText>
                 <ThemedText type="caption" themeColor="textSecondary">
-                  {a.clientName || 'Cliente'}{a.clientPhone ? ` Â· ${a.clientPhone}` : ''}
+                  {a.clientName || 'Cliente'}{a.clientPhone ? ` · ${a.clientPhone}` : ''}
                 </ThemedText>
               </View>
               <Badge label={STATUS_LABEL[a.status]} tone={statusTone(a.status)} />
@@ -355,15 +355,15 @@ function AppointmentsSection() {
     <View style={styles.section}>
       <ThemedText type="subtitle">Citas</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        Consulta y cambia el estado de las citas. TambiÃ©n puedes registrar una cita manual.
+        Consulta y cambia el estado de las citas. También puedes registrar una cita manual.
       </ThemedText>
 
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-      {loading ? <LoadingRow text="Cargando citasâ€¦" /> : null}
+      {loading ? <LoadingRow text="Cargando citas…" /> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
       <Card variant="soft" style={styles.block}>
-        <ThemedText type="smallBold">Registrar cita manual</ThemedText>
+        <ThemedText type="bodyStrong">Registrar cita manual</ThemedText>
         <PickerField label="Cliente" value={clientId} options={clients.map((c) => ({ value: c.id, label: c.fullName || c.id.slice(0, 8) }))} onChange={setClientId} />
         <PickerField label="Servicio" value={serviceId} options={services.map((s) => ({ value: s.id, label: s.name + ' (' + s.durationMinutes + ' min)' }))} onChange={setServiceId} />
         <TextField label="Fecha (YYYY-MM-DD)" value={date} onChangeText={setDate} placeholder="2026-12-14" />
@@ -382,10 +382,10 @@ function AppointmentsSection() {
             <Badge label={STATUS_LABEL[a.status]} tone={statusTone(a.status)} />
           </View>
           <ThemedText type="small" themeColor="textSecondary">
-            {formatAppointmentDate(a.startsAt)} Â· {formatAppointmentTime(a.startsAt)}
+            {formatAppointmentDate(a.startsAt)} · {formatAppointmentTime(a.startsAt)}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Cliente: {a.clientName || 'Sin nombre'}{a.clientPhone ? ' Â· ' + a.clientPhone : ''}
+            Cliente: {a.clientName || 'Sin nombre'}{a.clientPhone ? ' · ' + a.clientPhone : ''}
           </ThemedText>
           {a.notes ? <ThemedText type="caption" themeColor="textMuted">Nota: {a.notes}</ThemedText> : null}
           <View style={styles.rowWrap}>
@@ -437,9 +437,9 @@ function ClientsSection() {
     <View style={styles.section}>
       <ThemedText type="subtitle">Clientas</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        InformaciÃ³n de perfiles registrados. (El correo estÃ¡ en Auth; aquÃ­ se muestra el perfil).
+        Información de perfiles registrados. (El correo está en Auth; aquí se muestra el perfil).
       </ThemedText>
-      {loading ? <LoadingRow text="Cargando clientasâ€¦" /> : null}
+      {loading ? <LoadingRow text="Cargando clientas…" /> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {clients.map((c) => (
         <Card key={c.id} style={styles.rowCard}>
@@ -448,9 +448,9 @@ function ClientsSection() {
             <Badge label={c.role === 'admin' ? 'Admin' : 'Cliente'} tone={c.role === 'admin' ? 'brand' : 'neutral'} />
           </View>
           <ThemedText type="small" themeColor="textSecondary">
-            {c.phone ? 'Tel: ' + c.phone : 'Sin telÃ©fono'}
+            {c.phone ? 'Tel: ' + c.phone : 'Sin teléfono'}
           </ThemedText>
-          <ThemedText type="caption" themeColor="textMuted">ID: {c.id.slice(0, 8)}â€¦</ThemedText>
+          <ThemedText type="caption" themeColor="textMuted">ID: {c.id.slice(0, 8)}…</ThemedText>
         </Card>
       ))}
     </View>
@@ -481,10 +481,10 @@ function ServicesSection() {
     <View style={styles.section}>
       <ThemedText type="subtitle">Servicios</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        Edita precio, duraciÃ³n, nombre y disponibilidad. Los cambios se guardan en Supabase.
+        Edita precio, duración, nombre y disponibilidad. Los cambios se guardan en Supabase.
       </ThemedText>
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-      {loading ? <LoadingRow text="Cargando serviciosâ€¦" /> : null}
+      {loading ? <LoadingRow text="Cargando servicios…" /> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {services.map((s) => (
         <ServiceEditor
@@ -510,8 +510,8 @@ function ServiceEditor({ service, onSaved, onError }: { service: AdminService; o
     const priceNum = Number(price);
     const durationNum = Number(duration);
     if (!name.trim()) { onError('El nombre es obligatorio.'); return; }
-    if (!Number.isFinite(priceNum) || priceNum < 0) { onError('Precio invÃ¡lido.'); return; }
-    if (!Number.isFinite(durationNum) || durationNum < 5) { onError('DuraciÃ³n invÃ¡lida (mÃ­nimo 5 min).'); return; }
+    if (!Number.isFinite(priceNum) || priceNum < 0) { onError('Precio inválido.'); return; }
+    if (!Number.isFinite(durationNum) || durationNum < 5) { onError('Duración inválida (mínimo 5 min).'); return; }
     setSaving(true);
     const res = await updateService(service.id, { name: name.trim(), description: description.trim(), price: Math.round(priceNum), durationMinutes: Math.round(durationNum), isActive });
     setSaving(false);
@@ -527,8 +527,8 @@ function ServiceEditor({ service, onSaved, onError }: { service: AdminService; o
       </View>
       <TextField label="Nombre" value={name} onChangeText={setName} />
       <TextField label="Precio (colones)" value={price} onChangeText={setPrice} keyboardType="numeric" />
-      <TextField label="DuraciÃ³n (minutos)" value={duration} onChangeText={setDuration} keyboardType="numeric" />
-      <TextField label="DescripciÃ³n" value={description} onChangeText={setDescription} multiline />
+      <TextField label="Duración (minutos)" value={duration} onChangeText={setDuration} keyboardType="numeric" />
+      <TextField label="Descripción" value={description} onChangeText={setDescription} multiline />
       <View style={styles.rowWrap}>
         <Pressable onPress={() => setIsActive((v) => !v)} style={styles.chip}>
           <ThemedText type="caption" themeColor="textSecondary">{isActive ? 'Marcar como inactivo' : 'Marcar como activo'}</ThemedText>
@@ -563,10 +563,10 @@ function HoursSection() {
     <View style={styles.section}>
       <ThemedText type="subtitle">Horarios</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        Configura apertura, cierre y descanso por dÃ­a. Usa formato HH:MM (24h).
+        Configura apertura, cierre y descanso por día. Usa formato HH:MM (24h).
       </ThemedText>
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-      {loading ? <LoadingRow text="Cargando horariosâ€¦" /> : null}
+      {loading ? <LoadingRow text="Cargando horarios…" /> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {hours.map((h) => (
         <HourEditor
@@ -590,8 +590,8 @@ function HourEditor({ hour, onSaved, onError }: { hour: BusinessHour; onSaved: (
 
   async function save() {
     const ok = (v: string) => /^\d{2}:\d{2}$/.test(v);
-    if (!isClosed && (!ok(opensAt) || !ok(closesAt))) { onError('Formato de hora invÃ¡lido.'); return; }
-    if ((breakStart && !ok(breakStart)) || (breakEnd && !ok(breakEnd))) { onError('Formato de descanso invÃ¡lido.'); return; }
+    if (!isClosed && (!ok(opensAt) || !ok(closesAt))) { onError('Formato de hora inválido.'); return; }
+    if ((breakStart && !ok(breakStart)) || (breakEnd && !ok(breakEnd))) { onError('Formato de descanso inválido.'); return; }
     setSaving(true);
     const res = await updateBusinessHour(hour.id, { opensAt, closesAt, breakStart: breakStart || null, breakEnd: breakEnd || null, isClosed });
     setSaving(false);
@@ -618,7 +618,7 @@ function HourEditor({ hour, onSaved, onError }: { hour: BusinessHour; onSaved: (
           <TextField label="Descanso fin (opcional)" value={breakEnd} onChangeText={setBreakEnd} placeholder="13:00" />
         </>
       ) : null}
-      <Button label="Guardar dÃ­a" onPress={() => void save()} loading={saving} />
+      <Button label="Guardar día" onPress={() => void save()} loading={saving} />
     </Card>
   );
 }
@@ -651,7 +651,7 @@ function BlocksSection() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   async function addBlock() {
-    if (!salonId) { setNotice({ tone: 'danger', text: 'No se encontrÃ³ el salÃ³n.' }); return; }
+    if (!salonId) { setNotice({ tone: 'danger', text: 'No se encontró el salón.' }); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime)) {
       setNotice({ tone: 'danger', text: 'Usa fecha YYYY-MM-DD y horas HH:MM.' }); return;
     }
@@ -672,10 +672,10 @@ function BlocksSection() {
       setNotice({ tone: 'success', text: 'Bloqueo eliminado.' });
       void load();
     };
-    if (Platform.OS === 'web') { if (window.confirm('Â¿Eliminar este bloqueo?')) await doIt(); return; }
-    Alert.alert('Eliminar bloqueo', 'Â¿Eliminar este bloqueo?', [
+    if (Platform.OS === 'web') { if (window.confirm('¿Eliminar este bloqueo?')) await doIt(); return; }
+    Alert.alert('Eliminar bloqueo', '¿Eliminar este bloqueo?', [
       { text: 'No', style: 'cancel' },
-      { text: 'SÃ­, eliminar', style: 'destructive', onPress: () => void doIt() },
+      { text: 'Sí, eliminar', style: 'destructive', onPress: () => void doIt() },
     ]);
   }
 
@@ -683,14 +683,14 @@ function BlocksSection() {
     <View style={styles.section}>
       <ThemedText type="subtitle">Bloqueos de horario</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        Bloquea fechas u horas (vacaciones, mantenimiento, etc.). Las horas bloqueadas no aparecerÃ¡n como disponibles.
+        Bloquea fechas u horas (vacaciones, mantenimiento, etc.). Las horas bloqueadas no aparecerán como disponibles.
       </ThemedText>
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-      {loading ? <LoadingRow text="Cargando bloqueosâ€¦" /> : null}
+      {loading ? <LoadingRow text="Cargando bloqueos…" /> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
       <Card variant="soft" style={styles.block}>
-        <ThemedText type="smallBold">Nuevo bloqueo</ThemedText>
+        <ThemedText type="bodyStrong">Nuevo bloqueo</ThemedText>
         <TextField label="Fecha (YYYY-MM-DD)" value={date} onChangeText={setDate} placeholder="2026-12-25" />
         <TextField label="Inicio (HH:MM)" value={startTime} onChangeText={setStartTime} placeholder="09:00" />
         <TextField label="Fin (HH:MM)" value={endTime} onChangeText={setEndTime} placeholder="18:00" />
@@ -702,7 +702,7 @@ function BlocksSection() {
         <Card key={b.id} style={styles.rowCard}>
           <ThemedText type="bodyStrong">{formatAppointmentDate(b.startsAt)}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {formatAppointmentTime(b.startsAt)} â€“ {formatAppointmentTime(b.endsAt)}
+            {formatAppointmentTime(b.startsAt)} – {formatAppointmentTime(b.endsAt)}
           </ThemedText>
           {b.reason ? <ThemedText type="small" themeColor="textSecondary">{b.reason}</ThemedText> : null}
           <Button label="Eliminar" variant="secondary" size="sm" onPress={() => void removeBlock(b.id)} />

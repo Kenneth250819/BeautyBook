@@ -1,7 +1,7 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { NativeTabs } from "expo-router/native-tabs";
 
-import { useTheme } from '@/hooks/use-theme';
-import { useAuth } from '@/providers/auth-provider';
+import { useTheme } from "@/hooks/use-theme";
+import { useAuth } from "@/providers/auth-provider";
 
 /**
  * Navegación inferior para Android e iOS.
@@ -22,13 +22,18 @@ export default function AppTabs() {
       rippleColor={theme.brandSoft}
       iconColor={{ default: theme.textSecondary, selected: theme.brand }}
       labelStyle={{
-        default: { color: theme.textSecondary, fontSize: 11, fontWeight: '600' },
-        selected: { color: theme.brand, fontSize: 11, fontWeight: '700' },
-      }}>
+        default: {
+          color: theme.textSecondary,
+          fontSize: 11,
+          fontWeight: "600",
+        },
+        selected: { color: theme.brand, fontSize: 11, fontWeight: "700" },
+      }}
+    >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Inicio</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'house', selected: 'house.fill' }}
+          sf={{ default: "house", selected: "house.fill" }}
           md="home"
         />
       </NativeTabs.Trigger>
@@ -36,7 +41,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="servicios">
         <NativeTabs.Trigger.Label>Servicios</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'scissors', selected: 'scissors' }}
+          sf={{ default: "scissors", selected: "scissors" }}
           md="content_cut"
         />
       </NativeTabs.Trigger>
@@ -44,7 +49,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="reservar">
         <NativeTabs.Trigger.Label>Reservar</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'calendar', selected: 'calendar' }}
+          sf={{ default: "calendar", selected: "calendar" }}
           md="calendar_month"
         />
       </NativeTabs.Trigger>
@@ -52,7 +57,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="mis-citas">
         <NativeTabs.Trigger.Label>Mis citas</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'clock', selected: 'clock.fill' }}
+          sf={{ default: "clock", selected: "clock.fill" }}
           md="schedule"
         />
       </NativeTabs.Trigger>
@@ -60,7 +65,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="admin" hidden={!isAdmin}>
         <NativeTabs.Trigger.Label>Admin</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'shield', selected: 'shield.fill' }}
+          sf={{ default: "shield", selected: "shield.fill" }}
           md="admin_panel_settings"
         />
       </NativeTabs.Trigger>
@@ -68,7 +73,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="cuenta">
         <NativeTabs.Trigger.Label>Cuenta</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'person', selected: 'person.fill' }}
+          sf={{ default: "person", selected: "person.fill" }}
           md="person"
         />
       </NativeTabs.Trigger>
