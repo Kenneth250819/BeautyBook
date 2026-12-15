@@ -8,4 +8,4 @@
  * porque el navegador ya tiene `localStorage` y así evitamos cargar el motor
  * SQLite/WASM.
  */
-import 'expo-sqlite/localStorage/install';
+import "expo-sqlite/localStorage/install";

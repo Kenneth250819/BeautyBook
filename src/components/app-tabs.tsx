@@ -1,7 +1,6 @@
 import { NativeTabs } from "expo-router/native-tabs";
 
 import { useTheme } from "@/hooks/use-theme";
-import { useAuth } from "@/providers/auth-provider";
 
 /**
  * Navegación inferior para Android e iOS.
@@ -12,7 +11,6 @@ import { useAuth } from "@/providers/auth-provider";
  */
 export default function AppTabs() {
   const theme = useTheme();
-  const { isAdmin } = useAuth();
 
   return (
     <NativeTabs
@@ -70,7 +68,9 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="admin" hidden={!isAdmin}>
+      {/* Admin oculto en la barra nativa: Android BottomNavigationView soporta máx. 6 pestañas.
+          El admin entra desde Cuenta > "Panel de administración" (la ruta sigue protegida por RLS). */}
+      <NativeTabs.Trigger name="admin" hidden>
         <NativeTabs.Trigger.Label>Admin</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{ default: "shield", selected: "shield.fill" }}

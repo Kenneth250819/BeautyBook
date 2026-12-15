@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -230,6 +231,22 @@ export function ProfilePanel() {
                 }}
                 fullWidth
               />
+              {isAdmin ? (
+                <Button
+                  label="Panel de administración"
+                  variant="secondary"
+                  onPress={() => router.push('/admin')}
+                  fullWidth
+                />
+              ) : null}
+              {isAdmin ? (
+                <Button
+                  label="Panel de administración"
+                  variant="secondary"
+                  onPress={() => router.push('/admin')}
+                  fullWidth
+                />
+              ) : null}
               <Button
                 label={changingPassword ? 'Ocultar cambio de contraseña' : 'Cambiar contraseña'}
                 variant="ghost"
