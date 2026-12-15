@@ -13,6 +13,7 @@ import {
   type Appointment,
   type AppointmentStatus,
 } from '@/lib/appointments';
+import { createReview, fetchMyReviews } from '@/lib/reviews';
 import {
   formatAppointmentDate,
   formatAppointmentTime,
@@ -52,15 +53,12 @@ function cleanNotes(notes: string | null) {
   return notes;
 }
 
-/**
- * Pantalla "Mis citas" (Etapa 7).
- *
- * Muestra las citas reales del usuario autenticado.
- * RLS hace que Supabase solo devuelva sus propias citas.
- */
+type MyReview = { appointmentId: string; rating: number; comment: string | null; status: 'pending' | 'published' | 'rejected' };
+
 export default function MyAppointmentsScreen() {
   const theme = useTheme();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [myReviews, setMyReviews] = useState<MyReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -68,12 +66,15 @@ export default function MyAppointmentsScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [changeForId, setChangeForId] = useState<string | null>(null);
   const [changeMessage, setChangeMessage] = useState('');
+  const [reviewForId, setReviewForId] = useState<string | null>(null);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) setLoading(true);
     setError(null);
 
-    const result = await fetchMyAppointments();
+    const [result, reviewsRes] = await Promise.all([fetchMyAppointments(), fetchMyReviews()]);
 
     setLoading(false);
 
@@ -83,9 +84,9 @@ export default function MyAppointmentsScreen() {
     }
 
     setAppointments(result.appointments);
+    setMyReviews((reviewsRes.reviews ?? []) as MyReview[]);
   }, []);
 
-  // Recarga cada vez que la pestaña/pantalla gana foco (por ejemplo al volver de "Reservar").
   useFocusEffect(
     useCallback(() => {
       void load({ silent: true });
@@ -104,6 +105,11 @@ export default function MyAppointmentsScreen() {
   const selected = useMemo(
     () => appointments.find((a) => a.id === selectedId) ?? upcoming[0] ?? past[0] ?? null,
     [appointments, selectedId, upcoming, past]
+  );
+
+  const selectedReview = useMemo(
+    () => (selected ? myReviews.find((r) => r.appointmentId === selected.id) ?? null : null),
+    [myReviews, selected]
   );
 
   async function handleCancel(appointment: Appointment) {
@@ -126,7 +132,6 @@ export default function MyAppointmentsScreen() {
     const message = '¿Quieres cancelar esta cita? Esta acción no se puede deshacer.';
 
     if (Platform.OS === 'web') {
-       
       if (window.confirm(message)) await doCancel();
       return;
     }
@@ -155,6 +160,22 @@ export default function MyAppointmentsScreen() {
     });
     setChangeForId(null);
     setChangeMessage('');
+    await load();
+  }
+
+  async function handleSubmitReview(appointment: Appointment) {
+    setBusyId(appointment.id);
+    setActionMessage(null);
+    const result = await createReview({ appointmentId: appointment.id, rating, comment });
+    setBusyId(null);
+    if (result.error) {
+      setActionMessage({ tone: 'danger', text: result.error });
+      return;
+    }
+    setActionMessage({ tone: 'success', text: 'Gracias. Tu reseña quedó pendiente de moderación.' });
+    setReviewForId(null);
+    setComment('');
+    setRating(5);
     await load();
   }
 
@@ -248,6 +269,44 @@ export default function MyAppointmentsScreen() {
                   {isChangeRequested(selected.notes) ? 'Solicitud de cambio' : 'Observaciones'}
                 </ThemedText>
                 <ThemedText type="small">{cleanNotes(selected.notes)}</ThemedText>
+              </View>
+            ) : null}
+
+            {selected.status === 'completed' ? (
+              <View style={styles.reviewBox}>
+                <ThemedText type="smallBold">Reseña</ThemedText>
+                {selectedReview ? (
+                  <View style={styles.reviewStatus}>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {selectedReview.status === 'pending'
+                        ? 'Tu reseña está pendiente de moderación.'
+                        : selectedReview.status === 'published'
+                          ? 'Tu reseña fue publicada. ¡Gracias!'
+                          : 'Tu reseña fue revisada y no se publicó.'}
+                    </ThemedText>
+                    <ThemedText type="small">{'★'.repeat(selectedReview.rating)}{'☆'.repeat(5 - selectedReview.rating)}</ThemedText>
+                    {selectedReview.comment ? <ThemedText type="small" themeColor="textSecondary">{selectedReview.comment}</ThemedText> : null}
+                  </View>
+                ) : reviewForId === selected.id ? (
+                  <View style={styles.reviewForm}>
+                    <ThemedText type="small" themeColor="textSecondary">Calificación</ThemedText>
+                    <View style={styles.starsRow}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Pressable key={n} onPress={() => setRating(n)} style={styles.starBtn} accessibilityRole="button">
+                          <ThemedText style={[styles.star, { color: n <= rating ? theme.brand : theme.textMuted }]}>{n <= rating ? '★' : '☆'}</ThemedText>
+                        </Pressable>
+                      ))}
+                    </View>
+                    <TextField label="Comentario (opcional)" value={comment} onChangeText={setComment} multiline numberOfLines={3} maxLength={600} placeholder="Cuéntanos cómo te fue" inputStyle={styles.changeInput} />
+                    <View style={styles.actions}>
+                      <Button label="Enviar reseña" size="sm" loading={busyId === selected.id} onPress={() => void handleSubmitReview(selected)} style={styles.actionButton} />
+                      <Button label="Cancelar" variant="secondary" size="sm" onPress={() => setReviewForId(null)} style={styles.actionButton} />
+                    </View>
+                    <ThemedText type="caption" themeColor="textMuted">Tu reseña se publicará después de ser revisada.</ThemedText>
+                  </View>
+                ) : (
+                  <Button label="Dejar reseña" variant="secondary" size="sm" onPress={() => { setReviewForId(selected.id); setRating(5); setComment(''); }} style={styles.cta} />
+                )}
               </View>
             ) : null}
 
@@ -398,4 +457,10 @@ const styles = StyleSheet.create({
   actionButton: { flexGrow: 1, flexBasis: 140 },
   changeBox: { marginTop: Spacing.sm, gap: Spacing.sm, padding: Spacing.md, borderRadius: Radius.md, borderWidth: BorderWidth.hairline },
   changeInput: { minHeight: 84, paddingTop: Spacing.md, textAlignVertical: 'top' },
+  reviewBox: { marginTop: Spacing.md, gap: Spacing.sm, paddingTop: Spacing.sm, borderTopWidth: BorderWidth.hairline },
+  reviewStatus: { gap: Spacing.xs },
+  reviewForm: { gap: Spacing.sm },
+  starsRow: { flexDirection: 'row', gap: Spacing.xs },
+  starBtn: { padding: 2 },
+  star: { fontSize: 28, lineHeight: 32 },
 });

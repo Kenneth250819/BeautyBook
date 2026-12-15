@@ -8,6 +8,8 @@ import { AppHeader, Badge, Button, Card, Screen } from '@/components/ui';
 import { BorderWidth, Radius, Spacing } from '@/constants/theme';
 import { SERVICES } from '@/data/services';
 import { useTheme } from '@/hooks/use-theme';
+import { fetchPublishedReviews, type Review } from '@/lib/reviews';
+import { useEffect, useState } from 'react';
 
 const FEATURED_SERVICE_IDS = new Set(['balayage', 'tintes', 'tratamiento-capilar']);
 const FEATURED_SERVICES = SERVICES.filter((service) => FEATURED_SERVICE_IDS.has(service.id));
@@ -23,6 +25,15 @@ const STEPS = [
 
 export default function HomeScreen() {
   const theme = useTheme();
+  const [reviews, setReviews] = useState<Review[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublishedReviews().then((r) => {
+      if (active) setReviews(r.reviews);
+    });
+    return () => { active = false; };
+  }, []);
 
   return (
     <View style={styles.root}>
@@ -123,6 +134,28 @@ export default function HomeScreen() {
                   {promotion.badge ? <Badge label={promotion.badge} /> : null}
                   <ThemedText type="bodyStrong">{promotion.title}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">{promotion.description}</ThemedText>
+                </Card>
+              ))}
+            </View>
+          )}
+        </Section>
+
+        <Section title="Reseñas" subtitle="Lo que dicen nuestras clientas.">
+          {reviews.length === 0 ? (
+            <Card variant="soft" style={styles.promotionsEmpty}>
+              <ThemedText type="bodyStrong">Aún no hay reseñas publicadas</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Cuando una clienta complete su cita, podrá dejar su reseña y la mostraremos aquí.
+              </ThemedText>
+            </Card>
+          ) : (
+            <View style={styles.promotionList}>
+              {reviews.map((r) => (
+                <Card key={r.id} style={styles.promotionCard}>
+                  <ThemedText type="smallBold" themeColor="brand">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</ThemedText>
+                  <ThemedText type="bodyStrong">{r.clientName}</ThemedText>
+                  <ThemedText type="caption" themeColor="textMuted">{r.serviceName}</ThemedText>
+                  {r.comment ? <ThemedText type="small" themeColor="textSecondary">{r.comment}</ThemedText> : null}
                 </Card>
               ))}
             </View>

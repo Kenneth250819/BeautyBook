@@ -37,12 +37,19 @@ import {
   type GalleryItem,
 } from '@/lib/gallery';
 import {
+  deleteReview,
+  fetchAllReviewsForAdmin,
+  setReviewStatus,
+  type Review,
+  type ReviewStatus,
+} from '@/lib/reviews';
+import {
   appointmentDateKey,
   formatAppointmentDate,
   formatAppointmentTime,
 } from '@/utils/format';
 
-type AdminSection = 'agenda' | 'citas' | 'clientes' | 'servicios' | 'horarios' | 'bloqueos' | 'galeria';
+type AdminSection = 'agenda' | 'citas' | 'clientes' | 'servicios' | 'horarios' | 'bloqueos' | 'galeria' | 'resenas';
 
 const SECTIONS: { key: AdminSection; label: string }[] = [
   { key: 'agenda', label: 'Agenda' },
@@ -52,6 +59,7 @@ const SECTIONS: { key: AdminSection; label: string }[] = [
   { key: 'horarios', label: 'Horarios' },
   { key: 'bloqueos', label: 'Bloqueos' },
   { key: 'galeria', label: 'Galería' },
+  { key: 'resenas', label: 'Reseñas' },
 ];
 
 const STATUS_LABEL: Record<AppointmentStatus, string> = {
@@ -184,6 +192,7 @@ export default function AdminScreen() {
       {section === 'horarios' ? <HoursSection /> : null}
       {section === 'bloqueos' ? <BlocksSection /> : null}
       {section === 'galeria' ? <GallerySection /> : null}
+      {section === 'resenas' ? <ReviewsSection /> : null}
     </Screen>
   );
 }
@@ -852,6 +861,80 @@ function GallerySection() {
         </Card>
       ))}
       {!loading && items.length === 0 ? <Notice tone="info">No hay fotos en la galería. Sube la primera (con consentimiento).</Notice> : null}
+    </View>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reseñas                                                                     */
+/* -------------------------------------------------------------------------- */
+function ReviewsSection() {
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const res = await fetchAllReviewsForAdmin();
+    setLoading(false);
+    if (res.error) { setError(res.error); return; }
+    setReviews(res.reviews);
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  async function moderate(id: string, status: ReviewStatus) {
+    const res = await setReviewStatus(id, status);
+    if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+    setNotice({ tone: 'success', text: status === 'published' ? 'Reseña publicada.' : 'Reseña rechazada.' });
+    void load();
+  }
+
+  async function remove(id: string) {
+    const doIt = async () => {
+      const res = await deleteReview(id);
+      if (res.error) { setNotice({ tone: 'danger', text: res.error }); return; }
+      setNotice({ tone: 'success', text: 'Reseña eliminada.' });
+      void load();
+    };
+    if (Platform.OS === 'web') { if (window.confirm('¿Eliminar esta reseña?')) await doIt(); return; }
+    Alert.alert('Eliminar reseña', '¿Eliminar esta reseña?', [
+      { text: 'No', style: 'cancel' },
+      { text: 'Sí, eliminar', style: 'destructive', onPress: () => void doIt() },
+    ]);
+  }
+
+  const statusLabel: Record<ReviewStatus, string> = { pending: 'Pendiente', published: 'Publicada', rejected: 'Rechazada' };
+  const statusTone = (st: ReviewStatus) => (st === 'published' ? 'brand' : 'neutral') as 'brand' | 'neutral';
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="subtitle">Reseñas</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        Solo clientas con cita completada pueden dejar reseña (una por cita). Revisa y publica las que quieras mostrar.
+      </ThemedText>
+      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      {loading ? <LoadingRow text="Cargando reseñas…" /> : null}
+      {reviews.map((r) => (
+        <Card key={r.id} style={styles.block}>
+          <View style={styles.rowBetween}>
+            <ThemedText type="bodyStrong" style={styles.grow}>{r.clientName}</ThemedText>
+            <Badge label={statusLabel[r.status]} tone={statusTone(r.status)} />
+          </View>
+          <ThemedText type="small" themeColor="textSecondary">{r.serviceName}</ThemedText>
+          <ThemedText type="small">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</ThemedText>
+          {r.comment ? <ThemedText type="small" themeColor="textSecondary">{r.comment}</ThemedText> : null}
+          <View style={styles.rowWrap}>
+            {r.status !== 'published' ? <Button label="Publicar" size="sm" onPress={() => void moderate(r.id, 'published')} /> : null}
+            {r.status !== 'rejected' ? <Button label="Rechazar" variant="secondary" size="sm" onPress={() => void moderate(r.id, 'rejected')} /> : null}
+            <Button label="Eliminar" variant="secondary" size="sm" onPress={() => void remove(r.id)} />
+          </View>
+        </Card>
+      ))}
+      {!loading && reviews.length === 0 ? <Notice tone="info">No hay reseñas todavía.</Notice> : null}
     </View>
   );
 }
