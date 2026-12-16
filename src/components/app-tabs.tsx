@@ -3,7 +3,7 @@ import { NativeTabs } from "expo-router/native-tabs";
 import { useTheme } from "@/hooks/use-theme";
 
 /**
- * Navegación inferior para Android e iOS.
+ * Navegaciónferior para Android e iOS.
  *
  * La pestaña Admin se declara siempre (debe existir como ruta del tab navigator),
  * pero se oculta a usuarios no admin. Además, las acciones administrativas

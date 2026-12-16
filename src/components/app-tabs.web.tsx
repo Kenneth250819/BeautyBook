@@ -1,11 +1,12 @@
-import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui';
-import { router } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
+import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { BorderWidth, FontFamilies, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/providers/auth-provider';
+
+type AppRoute = '/' | '/servicios' | '/galeria' | '/mis-citas' | '/admin' | '/cuenta';
 
 /**
  * Menú web editorial: fondo negro, logo serif, enlaces centrados, reserva a la derecha.
@@ -13,35 +14,31 @@ import { useAuth } from '@/providers/auth-provider';
  */
 export default function AppTabs() {
   const { isAdmin } = useAuth();
+  const pathname = usePathname();
+
+  const active = (href: AppRoute) =>
+    href === '/' ? pathname === '/' || pathname === '/index' : pathname === href || pathname.startsWith(href + '/');
+
+  const go = (href: AppRoute) => {
+    router.push(href);
+  };
 
   return (
-    <Tabs>
+    <Tabs style={styles.tabs}>
       <View style={styles.barOuter}>
         <View style={styles.bar}>
-          <Pressable onPress={() => router.push('/')} style={styles.logoWrap} accessibilityRole="link">
+          <Pressable onPress={() => go('/')} style={styles.logoWrap} accessibilityRole="link">
             <ThemedText style={styles.logo}>BEAUTYBOOK</ThemedText>
           </Pressable>
 
-          <TabList style={styles.links}>
-            <TabTrigger name="index" href="/" asChild>
-              <WebTabButton>Inicio</WebTabButton>
-            </TabTrigger>
-            <TabTrigger name="servicios" href="/servicios" asChild>
-              <WebTabButton>Servicios</WebTabButton>
-            </TabTrigger>
-            <TabTrigger name="galeria" href="/galeria" asChild>
-              <WebTabButton>Galería</WebTabButton>
-            </TabTrigger>
-            <TabTrigger name="mis-citas" href="/mis-citas" asChild>
-              <WebTabButton>Mis citas</WebTabButton>
-            </TabTrigger>
-            <TabTrigger name="admin" href="/admin" asChild>
-              <WebTabButton hidden={!isAdmin}>Admin</WebTabButton>
-            </TabTrigger>
-            <TabTrigger name="cuenta" href="/cuenta" asChild>
-              <WebTabButton>Cuenta</WebTabButton>
-            </TabTrigger>
-          </TabList>
+          <View style={styles.links}>
+            <NavItem label="Inicio" active={active('/')} onPress={() => go('/')} />
+            <NavItem label="Servicios" active={active('/servicios')} onPress={() => go('/servicios')} />
+            <NavItem label="Galería" active={active('/galeria')} onPress={() => go('/galeria')} />
+            <NavItem label="Mis citas" active={active('/mis-citas')} onPress={() => go('/mis-citas')} />
+            {isAdmin ? <NavItem label="Admin" active={active('/admin')} onPress={() => go('/admin')} /> : null}
+            <NavItem label="Cuenta" active={active('/cuenta')} onPress={() => go('/cuenta')} />
+          </View>
 
           <View style={styles.ctaWrap}>
             <Pressable
@@ -57,34 +54,34 @@ export default function AppTabs() {
         </View>
       </View>
 
+      {/* Triggers ocultos: registran las rutas del tab navigator para TabSlot */}
+      <TabList style={styles.hiddenList}>
+        <TabTrigger name="index" href="/" />
+        <TabTrigger name="servicios" href="/servicios" />
+        <TabTrigger name="galeria" href="/galeria" />
+        <TabTrigger name="mis-citas" href="/mis-citas" />
+        <TabTrigger name="admin" href="/admin" />
+        <TabTrigger name="cuenta" href="/cuenta" />
+      </TabList>
+
       <TabSlot style={styles.slot} />
     </Tabs>
   );
 }
 
-type WebTabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
-  Pick<ComponentProps<typeof Pressable>, 'ref'> & { hidden?: boolean };
-
-function WebTabButton({ children, isFocused, hidden, style, ...props }: WebTabButtonProps) {
+function NavItem({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
-      {...props}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: isFocused }}
-      aria-selected={isFocused}
-      style={(state) => [
-        styles.tab,
-        hidden ? styles.hidden : null,
-        typeof style === 'function' ? style(state) : style,
-      ]}>
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityState={{ selected: active }}
+      style={styles.tab}>
       {({ hovered, pressed }) => (
-        <ThemedText
-          style={[
-            styles.tabText,
-            (isFocused || hovered || pressed) && styles.tabTextActive,
-          ]}>
-          {children}
-        </ThemedText>
+        <View style={[styles.tabInner, (active || hovered || pressed) && styles.tabInnerActive]}>
+          <ThemedText style={[styles.tabText, (active || hovered || pressed) && styles.tabTextActive]}>
+            {label}
+          </ThemedText>
+        </View>
       )}
     </Pressable>
   );
@@ -96,11 +93,15 @@ const ROSE = '#B76E79';
 const LINE = 'rgba(243, 227, 211, 0.2)';
 
 const styles = StyleSheet.create({
+  tabs: {
+    flex: 1,
+  },
   barOuter: {
     width: '100%',
     backgroundColor: INK,
     borderBottomWidth: BorderWidth.hairline,
     borderBottomColor: LINE,
+    zIndex: 20,
   },
   bar: {
     width: '100%',
@@ -135,8 +136,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   tab: {
-    paddingVertical: Spacing.sm,
     backgroundColor: 'transparent',
+  },
+  tabInner: {
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: 'transparent',
+  },
+  tabInnerActive: {
+    borderBottomColor: ROSE,
   },
   tabText: {
     fontFamily: FontFamilies.body,
@@ -170,11 +178,16 @@ const styles = StyleSheet.create({
     color: INK,
     textTransform: 'uppercase',
   },
-  slot: {
-    flexShrink: 1,
-    minHeight: 0,
+  hiddenList: {
+    position: 'absolute',
+    opacity: 0,
+    height: 0,
+    width: 0,
+    overflow: 'hidden',
+    pointerEvents: 'none',
   },
-  hidden: {
-    display: 'none',
+  slot: {
+    flex: 1,
+    minHeight: 0,
   },
 });
