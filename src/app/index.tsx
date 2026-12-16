@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { StickyReserveCta, STICKY_CTA_SPACE } from '@/components/sticky-reserve-cta';
 import { ThemedText } from '@/components/themed-text';
-import { AppHeader, Badge, Button, Card, Screen } from '@/components/ui';
-import { BorderWidth, Radius, Spacing } from '@/constants/theme';
+import { Button, Card, Screen } from '@/components/ui';
+import { BorderWidth, FontFamilies, MaxContentWidth, Spacing } from '@/constants/theme';
 import { SERVICES } from '@/data/services';
 import { useTheme } from '@/hooks/use-theme';
 import { fetchPublishedReviews, type Review } from '@/lib/reviews';
@@ -35,6 +35,12 @@ const STEPS = [
 
 const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
+const INK = '#141414';
+const CREAM = '#F3E3D3';
+const ROSE = '#B76E79';
+const LINE_DARK = 'rgba(243, 227, 211, 0.2)';
+const LINE_LIGHT = 'rgba(20, 20, 20, 0.2)';
+
 function formatHour(value: string) {
   const [h, m] = value.split(':').map(Number);
   if (Number.isNaN(h) || Number.isNaN(m)) return value;
@@ -48,12 +54,17 @@ function hoursSummary(hours: BusinessHourPublic[]) {
   if (open.length === 0) return ['Horario no disponible por el momento.'];
   return open.map((h) => {
     const base = `${DAY_NAMES[h.weekday]}: ${formatHour(h.opensAt)} – ${formatHour(h.closesAt)}`;
-    return h.breakStart && h.breakEnd ? `${base} (descanso ${formatHour(h.breakStart)}–${formatHour(h.breakEnd)})` : base;
+    return h.breakStart && h.breakEnd
+      ? `${base} (descanso ${formatHour(h.breakStart)}–${formatHour(h.breakEnd)})`
+      : base;
   });
 }
 
 export default function HomeScreen() {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 900;
+
   const [reviews, setReviews] = useState<Review[]>([]);
   const [salon, setSalon] = useState<SalonInfo | null>(null);
   const [hours, setHours] = useState<BusinessHourPublic[]>([]);
@@ -72,191 +83,226 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.root}>
-      <Screen contentContainerStyle={styles.content}>
-        <AppHeader eyebrow="Salón de belleza" title="BeautyBook" />
+      <Screen contentContainerStyle={styles.content} padded={false} style={{ backgroundColor: CREAM }}>
+        {/* HERO */}
+        <View style={[styles.hero, { minHeight: isWide ? 680 : undefined }]}>
+          <View style={[styles.heroInner, { flexDirection: isWide ? 'row' : 'column' }]}>
+            <View style={[styles.heroCopy, { paddingVertical: isWide ? 96 : 56, paddingHorizontal: isWide ? 56 : 24 }]}>
+              <View style={styles.eyebrowRow}>
+                <View style={styles.eyebrowLine} />
+                <ThemedText style={styles.eyebrow}>SALÓN DE BELLEZA</ThemedText>
+              </View>
 
-        <View style={styles.hero}>
-          <Badge label="Belleza con calma" tone="neutral" />
-          <ThemedText type="display" style={styles.heroTitle}>
-            Tu belleza,{
-}a tu tiempo.
-          </ThemedText>
-          <ThemedText type="body" themeColor="textSecondary" style={styles.heroLead}>
-            Un espacio cálido para cuidar de ti. Consulta nuestros servicios y reserva tu cita en
-            pocos pasos, sin llamadas ni esperas.
-          </ThemedText>
-
-          <View style={[styles.heroVisual, { backgroundColor: theme.brandSoft, borderColor: theme.border }]}>
-            <View style={styles.heroVisualInner}>
-              <ThemedText type="overline" themeColor="brand">BeautyBook</ThemedText>
-              <ThemedText type="subtitle" style={styles.heroVisualTitle}>Color, corte y cuidado capilar</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                Un momento para ti, con atención personalizada.
+              <ThemedText style={[styles.heroTitle, { fontSize: isWide ? 92 : 58, lineHeight: isWide ? 90 : 60 }]}>
+                Tu belleza,{'\n'}
+                <ThemedText style={[styles.heroTitleItalic, { fontSize: isWide ? 92 : 58, lineHeight: isWide ? 90 : 60 }]}>
+                  a tu tiempo.
+                </ThemedText>
               </ThemedText>
-            </View>
-            <View style={[styles.heroAccent, { backgroundColor: theme.backgroundElement }]} />
-            <View style={[styles.heroAccentSmall, { backgroundColor: theme.brandSoft }]} />
-          </View>
 
-          <View style={styles.heroActions}>
-            <Button label="Reservar cita" onPress={() => router.push('/reservar')} style={styles.heroButton} />
-            <Button label="Consultar servicios" variant="secondary" onPress={() => router.push('/servicios')} style={styles.heroButton} />
+              <ThemedText style={styles.heroLead}>
+                Un espacio cálido para cuidar de ti. Consulta nuestros servicios y reserva tu cita en
+                pocos pasos, sin llamadas ni esperas.
+              </ThemedText>
+
+              <View style={styles.heroActions}>
+                <HeroPrimaryButton label="RESERVAR CITA" onPress={() => router.push('/reservar')} />
+                <HeroSecondaryButton label="CONSULTAR SERVICIOS" onPress={() => router.push('/servicios')} />
+              </View>
+            </View>
+
+            <View style={[styles.heroVisual, { minHeight: isWide ? 680 : 360 }]}>
+              <View style={styles.heroVisualTone} />
+              <View style={[styles.heroVisualFade, isWide ? styles.heroVisualFadeHorizontal : styles.heroVisualFadeVertical]} />
+              <View style={styles.heroVisualContent}>
+                <ThemedText style={styles.heroVisualMark}>B</ThemedText>
+                <ThemedText style={styles.heroVisualCaption}>COLOR · CORTE · CUIDADO</ThemedText>
+              </View>
+
+              <View style={styles.seal}>
+                <View style={styles.sealInner}>
+                  <ThemedText style={styles.sealText}>BEAUTY{'\\n'}BOOK{'\\n'}· EST. 2026 ·</ThemedText>
+                </View>
+              </View>
+            </View>
           </View>
         </View>
 
-        <Section title="Servicios destacados" subtitle="Lo más querido por nuestras clientas.">
-          <View style={styles.grid}>
-            {FEATURED_SERVICES.map((service) => (
-              <Card key={service.id} padded={false} style={styles.serviceCard}>
-                <View style={[styles.serviceImage, { backgroundColor: theme.surfaceMuted }]}>
-                  <ThemedText style={[styles.serviceInitial, { color: theme.brand }]}>{service.name.charAt(0)}</ThemedText>
+        <View style={styles.pageBody}>
+          <Section title="Servicios destacados" subtitle="Lo más querido por nuestras clientas." light>
+            <View style={styles.grid}>
+              {FEATURED_SERVICES.map((service) => (
+                <View key={service.id} style={[styles.serviceCard, { borderColor: LINE_LIGHT }]}>
+                  <View style={[styles.serviceImage, { backgroundColor: '#EBD8C6' }]}>
+                    <ThemedText style={styles.serviceInitial}>{service.name.charAt(0)}</ThemedText>
+                  </View>
+                  <View style={styles.serviceCardBody}>
+                    <ThemedText style={styles.serviceName}>{service.name}</ThemedText>
+                    <ThemedText style={styles.serviceDesc}>{service.description}</ThemedText>
+                  </View>
                 </View>
-                <View style={styles.serviceCardBody}>
-                  <ThemedText type="bodyStrong">{service.name}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">{service.description}</ThemedText>
-                </View>
-              </Card>
-            ))}
-          </View>
-          <Button label="Ver todos los servicios" variant="ghost" size="sm" onPress={() => router.push('/servicios')} style={styles.linkButton} />
-        </Section>
-
-        <Section title="Cómo funciona" subtitle="Reservar es fácil y rápido.">
-          <Card variant="soft" style={styles.steps}>
-            {STEPS.map((step, index) => (
-              <View key={step.title} style={styles.step}>
-                <View style={[styles.stepNumber, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-                  <ThemedText type="smallBold" themeColor="brand">{index + 1}</ThemedText>
-                </View>
-                <View style={styles.stepText}>
-                  <ThemedText type="bodyStrong">{step.title}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">{step.text}</ThemedText>
-                </View>
-              </View>
-            ))}
-          </Card>
-        </Section>
-
-        <Section title="Tus reservas" subtitle="Tu espacio personal.">
-          <Card variant="soft" style={styles.reservations}>
-            <View style={styles.reservationsHeader}>
-              <ThemedText type="bodyStrong">Mis reservas</ThemedText>
-              <Badge label="Disponible" />
-            </View>
-            <ThemedText type="small" themeColor="textSecondary">
-              Consulta tus próximas citas, tu historial y solicita cambios o cancelaciones cuando lo necesites.
-            </ThemedText>
-            <View style={styles.heroActions}>
-              <Button label="Ver mis citas" size="sm" onPress={() => router.push('/mis-citas')} style={styles.reservationsButton} />
-            </View>
-          </Card>
-        </Section>
-
-        <Section title="Promociones" subtitle="Novedades del salón.">
-          {PROMOTIONS.length === 0 ? (
-            <Card variant="soft" style={styles.promotionsEmpty}>
-              <View style={styles.promotionsHeader}>
-                <ThemedText type="bodyStrong">Muy pronto</ThemedText>
-                <Badge label="Sin promociones" tone="neutral" />
-              </View>
-              <ThemedText type="small" themeColor="textSecondary">
-                Este espacio está reservado para promociones y novedades del salón.
-              </ThemedText>
-            </Card>
-          ) : (
-            <View style={styles.promotionList}>
-              {PROMOTIONS.map((promotion) => (
-                <Card key={promotion.id} style={styles.promotionCard}>
-                  {promotion.badge ? <Badge label={promotion.badge} /> : null}
-                  <ThemedText type="bodyStrong">{promotion.title}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">{promotion.description}</ThemedText>
-                </Card>
               ))}
             </View>
-          )}
-        </Section>
+            <Pressable onPress={() => router.push('/servicios')} style={styles.linkLine} accessibilityRole="link">
+              <ThemedText style={styles.linkLineText}>Ver todos los servicios ↗</ThemedText>
+            </Pressable>
+          </Section>
 
-        <Section title="Visítanos" subtitle="Estamos aquí para atenderte.">
-          <Card style={styles.infoCard}>
-            {salon?.address ? <InfoLine label="Dirección" value={salon.address} /> : null}
-            {salon?.phone ? <InfoLine label="Teléfono" value={salon.phone} /> : null}
-            {salon?.email ? <InfoLine label="Correo" value={salon.email} /> : null}
-
-            <View style={styles.infoBlock}>
-              <ThemedText type="smallBold">Horario</ThemedText>
-              {hoursSummary(hours).map((line) => (
-                <ThemedText key={line} type="small" themeColor="textSecondary">{line}</ThemedText>
+          <Section title="Cómo funciona" subtitle="Reservar es fácil y rápido." light>
+            <View style={[styles.steps, { borderColor: LINE_LIGHT }]}>
+              {STEPS.map((step, index) => (
+                <View key={step.title} style={[styles.step, { borderBottomColor: LINE_LIGHT }]}>
+                  <ThemedText style={styles.stepNumber}>0{index + 1}</ThemedText>
+                  <View style={styles.stepText}>
+                    <ThemedText style={styles.stepTitle}>{step.title}</ThemedText>
+                    <ThemedText style={styles.stepDesc}>{step.text}</ThemedText>
+                  </View>
+                </View>
               ))}
             </View>
+          </Section>
 
-            <View style={styles.heroActions}>
-              {wa ? <Button label="WhatsApp" size="sm" onPress={() => void openExternalUrl(wa)} style={styles.infoButton} /> : null}
-              {salon?.mapUrl ? <Button label="Ver en mapa" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.mapUrl!)} style={styles.infoButton} /> : null}
-              {salon?.instagramUrl ? <Button label="Instagram" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.instagramUrl!)} style={styles.infoButton} /> : null}
-              {salon?.facebookUrl ? <Button label="Facebook" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.facebookUrl!)} style={styles.infoButton} /> : null}
+          <Section title="Tus reservas" subtitle="Tu espacio personal." light>
+            <View style={[styles.infoCard, { borderColor: LINE_LIGHT }]}>
+              <ThemedText style={styles.serviceName}>Mis reservas</ThemedText>
+              <ThemedText style={styles.serviceDesc}>
+                Consulta tus próximas citas, tu historial y solicita cambios o cancelaciones cuando lo necesites.
+              </ThemedText>
+              <Pressable onPress={() => router.push('/mis-citas')} style={styles.linkLine} accessibilityRole="link">
+                <ThemedText style={styles.linkLineText}>Ver mis citas ↗</ThemedText>
+              </Pressable>
+            </View>
+          </Section>
+
+          <Section title="Promociones" subtitle="Novedades del salón." light>
+            {PROMOTIONS.length === 0 ? (
+              <View style={[styles.infoCard, { borderColor: LINE_LIGHT }]}>
+                <ThemedText style={styles.serviceName}>Muy pronto</ThemedText>
+                <ThemedText style={styles.serviceDesc}>
+                  Este espacio está reservado para promociones y novedades del salón.
+                </ThemedText>
+              </View>
+            ) : (
+              <View style={styles.promotionList}>
+                {PROMOTIONS.map((promotion) => (
+                  <View key={promotion.id} style={[styles.infoCard, { borderColor: LINE_LIGHT }]}>
+                    <ThemedText style={styles.serviceName}>{promotion.title}</ThemedText>
+                    <ThemedText style={styles.serviceDesc}>{promotion.description}</ThemedText>
+                  </View>
+                ))}
+              </View>
+            )}
+          </Section>
+
+          <Section title="Visítanos" subtitle="Estamos aquí para atenderte." light>
+            <View style={[styles.infoCard, { borderColor: LINE_LIGHT }]}>
+              {salon?.address ? <InfoLine label="Dirección" value={salon.address} /> : null}
+              {salon?.phone ? <InfoLine label="Teléfono" value={salon.phone} /> : null}
+              {salon?.email ? <InfoLine label="Correo" value={salon.email} /> : null}
+
+              <View style={styles.infoBlock}>
+                <ThemedText style={styles.infoLabel}>Horario</ThemedText>
+                {hoursSummary(hours).map((line) => (
+                  <ThemedText key={line} style={styles.infoValue}>{line}</ThemedText>
+                ))}
+              </View>
+
+              <View style={styles.heroActions}>
+                {wa ? <Button label="WhatsApp" size="sm" onPress={() => void openExternalUrl(wa)} style={styles.infoButton} /> : null}
+                {salon?.mapUrl ? <Button label="Ver en mapa" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.mapUrl!)} style={styles.infoButton} /> : null}
+                {salon?.instagramUrl ? <Button label="Instagram" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.instagramUrl!)} style={styles.infoButton} /> : null}
+                {salon?.facebookUrl ? <Button label="Facebook" variant="secondary" size="sm" onPress={() => void openExternalUrl(salon.facebookUrl!)} style={styles.infoButton} /> : null}
+              </View>
+
+              {!salon?.address && !salon?.phone && !wa && !salon?.mapUrl ? (
+                <ThemedText style={styles.infoValue}>
+                  Pronto encontrarás aquí la dirección, horario y contacto del salón.
+                </ThemedText>
+              ) : null}
             </View>
 
-            {!salon?.address && !salon?.phone && !wa && !salon?.mapUrl ? (
-              <ThemedText type="small" themeColor="textSecondary">
-                Pronto encontrarás aquí la dirección, horario y contacto del salón.
-              </ThemedText>
+            {salon?.cancellationPolicy ? (
+              <View style={[styles.infoCard, { borderColor: LINE_LIGHT }]}>
+                <ThemedText style={styles.serviceName}>Política de cancelación</ThemedText>
+                <ThemedText style={styles.serviceDesc}>{salon.cancellationPolicy}</ThemedText>
+              </View>
             ) : null}
-          </Card>
 
-          {salon?.cancellationPolicy ? (
-            <Card variant="soft" style={styles.infoCard}>
-              <ThemedText type="bodyStrong">Política de cancelación</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">{salon.cancellationPolicy}</ThemedText>
-            </Card>
-          ) : null}
+            {faqs.length > 0 ? (
+              <View style={styles.faqList}>
+                <ThemedText style={styles.serviceName}>Preguntas frecuentes</ThemedText>
+                {faqs.map((faq) => (
+                  <View key={faq.id} style={[styles.faqCard, { borderColor: LINE_LIGHT }]}>
+                    <ThemedText style={styles.infoLabel}>{faq.question}</ThemedText>
+                    <ThemedText style={styles.infoValue}>{faq.answer}</ThemedText>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </Section>
 
-          {faqs.length > 0 ? (
-            <View style={styles.faqList}>
-              <ThemedText type="bodyStrong">Preguntas frecuentes</ThemedText>
-              {faqs.map((faq) => (
-                <Card key={faq.id} variant="soft" style={styles.faqCard}>
-                  <ThemedText type="smallBold">{faq.question}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">{faq.answer}</ThemedText>
-                </Card>
-              ))}
-            </View>
-          ) : null}
-        </Section>
-
-        <Section title="Reseñas" subtitle="Lo que dicen nuestras clientas.">
-          {reviews.length === 0 ? (
-            <Card variant="soft" style={styles.promotionsEmpty}>
-              <ThemedText type="bodyStrong">Aún no hay reseñas publicadas</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                Cuando una clienta complete su cita, podrá dejar su reseña y la mostraremos aquí.
-              </ThemedText>
-            </Card>
-          ) : (
-            <View style={styles.promotionList}>
-              {reviews.map((r) => (
-                <Card key={r.id} style={styles.promotionCard}>
-                  <ThemedText type="smallBold" themeColor="brand">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</ThemedText>
-                  <ThemedText type="bodyStrong">{r.clientName}</ThemedText>
-                  <ThemedText type="caption" themeColor="textMuted">{r.serviceName}</ThemedText>
-                  {r.comment ? <ThemedText type="small" themeColor="textSecondary">{r.comment}</ThemedText> : null}
-                </Card>
-              ))}
-            </View>
-          )}
-        </Section>
+          <Section title="Reseñas" subtitle="Lo que dicen nuestras clientas." light>
+            {reviews.length === 0 ? (
+              <View style={[styles.infoCard, { borderColor: LINE_LIGHT }]}>
+                <ThemedText style={styles.serviceName}>Aún no hay reseñas publicadas</ThemedText>
+                <ThemedText style={styles.serviceDesc}>
+                  Cuando una clienta complete su cita, podrá dejar su reseña y la mostraremos aquí.
+                </ThemedText>
+              </View>
+            ) : (
+              <View style={styles.promotionList}>
+                {reviews.map((r) => (
+                  <View key={r.id} style={[styles.infoCard, { borderColor: LINE_LIGHT }]}>
+                    <ThemedText style={styles.reviewStars}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</ThemedText>
+                    <ThemedText style={styles.serviceName}>{r.clientName}</ThemedText>
+                    <ThemedText style={styles.reviewMeta}>{r.serviceName}</ThemedText>
+                    {r.comment ? <ThemedText style={styles.serviceDesc}>{r.comment}</ThemedText> : null}
+                  </View>
+                ))}
+              </View>
+            )}
+          </Section>
+        </View>
       </Screen>
       <StickyReserveCta />
     </View>
   );
 }
 
-type SectionProps = { title: string; subtitle?: string; children: ReactNode };
+function HeroPrimaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ hovered, pressed }) => [
+        styles.heroPrimaryBtn,
+        (hovered || pressed) && styles.heroPrimaryBtnHover,
+      ]}>
+      <ThemedText style={styles.heroPrimaryBtnText}>{label} ↗</ThemedText>
+    </Pressable>
+  );
+}
+
+function HeroSecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ hovered, pressed }) => [styles.heroSecondaryBtn, (hovered || pressed) && { opacity: 0.75 }]}>
+      <ThemedText style={styles.heroSecondaryBtnText}>{label} ↗</ThemedText>
+    </Pressable>
+  );
+}
+
+type SectionProps = { title: string; subtitle?: string; children: ReactNode; light?: boolean };
 
 function Section({ title, subtitle, children }: SectionProps) {
   return (
     <View style={styles.section}>
-      <ThemedText type="subtitle">{title}</ThemedText>
-      {subtitle ? <ThemedText type="small" themeColor="textSecondary" style={styles.sectionSubtitle}>{subtitle}</ThemedText> : null}
+      <View style={styles.sectionHeader}>
+        <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+        {subtitle ? <ThemedText style={styles.sectionSubtitle}>{subtitle}</ThemedText> : null}
+      </View>
       <View style={styles.sectionBody}>{children}</View>
     </View>
   );
@@ -265,73 +311,322 @@ function Section({ title, subtitle, children }: SectionProps) {
 function InfoLine({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.infoLine}>
-      <ThemedText type="smallBold">{label}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">{value}</ThemedText>
+      <ThemedText style={styles.infoLabel}>{label}</ThemedText>
+      <ThemedText style={styles.infoValue}>{value}</ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, backgroundColor: CREAM },
   content: { paddingBottom: STICKY_CTA_SPACE },
-  hero: { marginTop: Spacing.xxl, gap: Spacing.lg },
-  heroTitle: { marginTop: Spacing.xs },
-  heroLead: { maxWidth: 560, lineHeight: 26 },
-  heroVisual: {
+
+  hero: {
+    backgroundColor: INK,
+    width: '100%',
+    overflow: 'hidden',
+  },
+  heroInner: {
+    maxWidth: 1440,
+    width: '100%',
+    alignSelf: 'center',
+    flex: 1,
+  },
+  heroCopy: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: Spacing.xl,
+    maxWidth: 760,
+  },
+  eyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  eyebrowLine: {
+    width: 28,
+    height: 1,
+    backgroundColor: ROSE,
+  },
+  eyebrow: {
+    fontFamily: FontFamilies.bodySemiBold,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 2.8,
+    textTransform: 'uppercase',
+    color: 'rgba(243, 227, 211, 0.78)',
+  },
+  heroTitle: {
+    fontFamily: FontFamilies.heading,
+    color: CREAM,
+    fontWeight: '300',
+    letterSpacing: -2,
+  },
+  heroTitleItalic: {
+    fontFamily: FontFamilies.headingItalic,
+    color: ROSE,
+    fontWeight: '400',
+    fontStyle: 'italic',
+  },
+  heroLead: {
+    fontFamily: FontFamilies.body,
+    fontSize: 16,
+    lineHeight: 28,
+    color: 'rgba(243, 227, 211, 0.74)',
+    maxWidth: 460,
+  },
+  heroActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.lg,
     marginTop: Spacing.sm,
-    borderRadius: Radius.xl,
-    borderWidth: BorderWidth.hairline,
-    padding: Spacing.xl,
-    minHeight: 240,
+    alignItems: 'center',
+  },
+  heroPrimaryBtn: {
+    backgroundColor: ROSE,
+    paddingHorizontal: 28,
+    paddingVertical: 16,
+    minHeight: 52,
+    justifyContent: 'center',
+  },
+  heroPrimaryBtnHover: {
+    backgroundColor: '#A8626D',
+  },
+  heroPrimaryBtnText: {
+    fontFamily: FontFamilies.bodySemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 1.8,
+    color: INK,
+    textTransform: 'uppercase',
+  },
+  heroSecondaryBtn: {
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(243, 227, 211, 0.5)',
+  },
+  heroSecondaryBtnText: {
+    fontFamily: FontFamilies.bodyMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.5,
+    color: CREAM,
+  },
+
+  heroVisual: {
+    flex: 1,
+    backgroundColor: '#2A2321',
+    position: 'relative',
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  heroVisualInner: { gap: Spacing.sm, maxWidth: 320 },
-  heroVisualTitle: { fontSize: 24, lineHeight: 30 },
-  heroAccent: {
+  heroVisualTone: {
     position: 'absolute',
-    right: -10,
-    top: -10,
-    width: 190,
-    height: 190,
-    borderRadius: 999,
-    opacity: 0.75,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#3A2E2B',
   },
-  heroAccentSmall: {
+  heroVisualFade: {
     position: 'absolute',
-    right: 90,
-    top: 40,
-    width: 90,
-    height: 90,
-    borderRadius: 999,
-    opacity: 0.9,
+    backgroundColor: INK,
   },
-  heroActions: { marginTop: Spacing.xs, flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
-  heroButton: { flexBasis: 200, flexGrow: 1, maxWidth: 320 },
-  section: { marginTop: Spacing.xxxl },
-  sectionSubtitle: { marginTop: Spacing.xs },
-  sectionBody: { marginTop: Spacing.lg, gap: Spacing.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
-  serviceCard: { flexBasis: 220, flexGrow: 1, overflow: 'hidden' },
-  serviceImage: { height: 150, alignItems: 'center', justifyContent: 'center' },
-  serviceInitial: { fontSize: 44, lineHeight: 52, fontWeight: '700' },
-  serviceCardBody: { padding: Spacing.lg, gap: Spacing.xs },
-  linkButton: { alignSelf: 'flex-start' },
-  steps: { gap: Spacing.lg },
-  step: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md },
-  stepNumber: { width: 34, height: 34, borderRadius: Radius.pill, borderWidth: BorderWidth.hairline, alignItems: 'center', justifyContent: 'center' },
-  stepText: { flex: 1, gap: Spacing.xs / 2 },
-  reservations: { gap: Spacing.sm },
-  reservationsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
-  reservationsButton: { alignSelf: 'flex-start', marginTop: Spacing.xs },
+  heroVisualFadeHorizontal: {
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: '45%',
+    opacity: 0.92,
+  },
+  heroVisualFadeVertical: {
+    left: 0,
+    right: 0,
+    top: 0,
+    height: '35%',
+    opacity: 0.85,
+  },
+  heroVisualContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.xxl,
+    gap: Spacing.lg,
+  },
+  heroVisualMark: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 180,
+    lineHeight: 180,
+    color: 'rgba(243, 227, 211, 0.12)',
+    fontWeight: '300',
+  },
+  heroVisualCaption: {
+    fontFamily: FontFamilies.bodySemiBold,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 4,
+    color: 'rgba(243, 227, 211, 0.55)',
+    textTransform: 'uppercase',
+  },
+  seal: {
+    position: 'absolute',
+    right: 28,
+    bottom: 28,
+    width: 110,
+    height: 110,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(243, 227, 211, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sealInner: {
+    width: 94,
+    height: 94,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(243, 227, 211, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sealText: {
+    fontFamily: FontFamilies.bodySemiBold,
+    fontSize: 9,
+    lineHeight: 14,
+    letterSpacing: 1.8,
+    color: 'rgba(243, 227, 211, 0.72)',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+  },
+
+  pageBody: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.huge,
+    backgroundColor: CREAM,
+  },
+  section: { marginTop: 0, marginBottom: 72 },
+  sectionHeader: { gap: Spacing.sm, marginBottom: Spacing.xl },
+  sectionTitle: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 52,
+    lineHeight: 56,
+    color: INK,
+    fontWeight: '300',
+    letterSpacing: -1,
+  },
+  sectionSubtitle: {
+    fontFamily: FontFamilies.body,
+    fontSize: 16,
+    lineHeight: 26,
+    color: 'rgba(20, 20, 20, 0.68)',
+  },
+  sectionBody: { gap: Spacing.lg },
+
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xl },
+  serviceCard: { flexBasis: 280, flexGrow: 1, borderWidth: 1, backgroundColor: 'transparent' },
+  serviceImage: { height: 180, alignItems: 'center', justifyContent: 'center' },
+  serviceInitial: {
+    fontFamily: FontFamilies.heading,
+    fontSize: 64,
+    lineHeight: 72,
+    color: ROSE,
+    fontWeight: '300',
+  },
+  serviceCardBody: { padding: Spacing.xl, gap: Spacing.sm },
+  serviceName: {
+    fontFamily: FontFamilies.headingRegular,
+    fontSize: 30,
+    lineHeight: 36,
+    color: INK,
+    fontWeight: '400',
+  },
+  serviceDesc: {
+    fontFamily: FontFamilies.body,
+    fontSize: 15,
+    lineHeight: 25,
+    color: 'rgba(20, 20, 20, 0.7)',
+  },
+  linkLine: {
+    alignSelf: 'flex-start',
+    borderBottomWidth: 1,
+    borderBottomColor: INK,
+    paddingVertical: 6,
+    marginTop: Spacing.sm,
+  },
+  linkLineText: {
+    fontFamily: FontFamilies.bodyMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: INK,
+    letterSpacing: 0.3,
+  },
+
+  steps: { borderTopWidth: 1 },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.xl,
+    paddingVertical: Spacing.xl,
+    borderBottomWidth: 1,
+  },
+  stepNumber: {
+    fontFamily: FontFamilies.bodySemiBold,
+    fontSize: 13,
+    lineHeight: 20,
+    color: ROSE,
+    letterSpacing: 1.5,
+    minWidth: 32,
+    paddingTop: 6,
+  },
+  stepText: { flex: 1, gap: Spacing.xs },
+  stepTitle: {
+    fontFamily: FontFamilies.headingRegular,
+    fontSize: 30,
+    lineHeight: 36,
+    color: INK,
+  },
+  stepDesc: {
+    fontFamily: FontFamilies.body,
+    fontSize: 15,
+    lineHeight: 25,
+    color: 'rgba(20, 20, 20, 0.68)',
+  },
+
+  infoCard: { gap: Spacing.md, paddingVertical: Spacing.xl, borderTopWidth: 1 },
+  infoLine: { gap: 4 },
+  infoLabel: {
+    fontFamily: FontFamilies.bodySemiBold,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+    color: INK,
+  },
+  infoValue: {
+    fontFamily: FontFamilies.body,
+    fontSize: 15,
+    lineHeight: 25,
+    color: 'rgba(20, 20, 20, 0.72)',
+  },
+  infoBlock: { gap: Spacing.xs },
+  infoButton: { flexGrow: 0 },
+
+  faqList: { gap: Spacing.md, marginTop: Spacing.lg },
+  faqCard: { gap: Spacing.xs, paddingVertical: Spacing.lg, borderTopWidth: 1 },
+
   promotionsEmpty: { gap: Spacing.sm },
-  promotionsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
   promotionList: { gap: Spacing.md },
   promotionCard: { gap: Spacing.sm },
-  infoCard: { gap: Spacing.md },
-  infoLine: { gap: 2 },
-  infoBlock: { gap: Spacing.xs },
-  infoButton: { flexGrow: 1, flexBasis: 140 },
-  faqList: { gap: Spacing.sm },
-  faqCard: { gap: Spacing.xs },
+  reviewStars: { color: ROSE, fontSize: 16, letterSpacing: 2 },
+  reviewMeta: {
+    fontFamily: FontFamilies.bodyMedium,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: 'rgba(20, 20, 20, 0.55)',
+  },
 });

@@ -20,7 +20,7 @@ export function StickyReserveCta({ label = 'Reservar cita', serviceId }: Props) 
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
-      <View style={styles.inner}>
+      <View style={[styles.inner, { backgroundColor: '#F3E3D3' }]}>
         <Button
           label={label}
           onPress={() =>
@@ -49,6 +49,7 @@ const styles = StyleSheet.create({
   inner: {
     width: '100%',
     maxWidth: MaxContentWidth,
+    padding: 8,
   },
   button: {
     shadowOpacity: 0.18,

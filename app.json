@@ -7,13 +7,13 @@
     "icon": "./assets/images/icon.png",
     "scheme": "beautybook",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#FBF6F1",
+    "backgroundColor": "#F3E3D3",
     "ios": {
       "icon": "./assets/expo.icon"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FBF6F1",
+        "backgroundColor": "#F3E3D3",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -29,7 +29,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FBF6F1",
+          "backgroundColor": "#F3E3D3",
           "imageWidth": 76
         }
       ],

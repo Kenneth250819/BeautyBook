@@ -4,11 +4,9 @@
  */
 
 import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+  // Diseño editorial fijo (paleta crema/carbón/rosa). Se fuerza modo claro
+  // para evitar texto invisible cuando el sistema está en modo oscuro.
+  return Colors.light;
 }

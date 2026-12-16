@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
@@ -25,17 +25,13 @@ type ButtonProps = {
   fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Muestra flecha ↗ al final (estilo editorial). */
+  showArrow?: boolean;
 };
 
 /**
- * Botón principal de la aplicación.
- *
- * Variantes:
- * - `primary`: acción principal (fondo rosa de marca).
- * - `secondary`: acción alternativa sobre tarjetas (fondo blanco con borde).
- * - `ghost`: acción discreta (sin fondo, texto de marca).
- *
- * Funciona igual en Android, iOS y web (incluye estado de pulsado y de hover en web).
+ * Botón editorial: rectangular, sin bordes redondeados.
+ * primary: fondo rosa, texto oscuro. secondary: borde fino. ghost: enlace.
  */
 export function Button({
   label,
@@ -47,6 +43,7 @@ export function Button({
   fullWidth = false,
   style,
   testID,
+  showArrow = variant === 'primary',
 }: ButtonProps) {
   const theme = useTheme();
   const [hovered, setHovered] = useState(false);
@@ -61,16 +58,16 @@ export function Button({
       text: 'onBrand' as ThemeColor,
     },
     secondary: {
-      background: theme.surface,
+      background: 'transparent',
       backgroundActive: theme.backgroundElement,
       border: theme.border,
       text: 'text' as ThemeColor,
     },
     ghost: {
       background: 'transparent',
-      backgroundActive: theme.brandSoft,
+      backgroundActive: 'transparent',
       border: 'transparent',
-      text: 'brand' as ThemeColor,
+      text: 'text' as ThemeColor,
     },
   }[variant];
 
@@ -91,7 +88,9 @@ export function Button({
         {
           backgroundColor: pressed && !isDisabled ? colors.backgroundActive : background,
           borderColor: colors.border,
+          borderBottomColor: variant === 'ghost' ? theme.text : colors.border,
         },
+        variant === 'ghost' && styles.ghost,
         fullWidth && styles.fullWidth,
         isDisabled && styles.disabled,
         style,
@@ -104,8 +103,10 @@ export function Button({
       ) : (
         <ThemedText
           type={size === 'sm' ? 'smallBold' : 'bodyStrong'}
-          themeColor={colors.text}>
+          themeColor={colors.text}
+          style={styles.label}>
           {label}
+          {showArrow ? ' ↗' : ''}
         </ThemedText>
       )}
     </Pressable>
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.pill,
+    borderRadius: 0,
     borderWidth: 1,
     flexDirection: 'row',
   },
@@ -126,14 +127,24 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   sizeSm: {
-    minHeight: 40,
+    minHeight: 42,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
+  },
+  ghost: {
+    borderWidth: 0,
+    borderBottomWidth: 1,
+    paddingHorizontal: 0,
+    minHeight: 36,
+    alignSelf: 'flex-start',
   },
   fullWidth: {
     width: '100%',
   },
   disabled: {
     opacity: 0.45,
+  },
+  label: {
+    letterSpacing: 0.2,
   },
 });

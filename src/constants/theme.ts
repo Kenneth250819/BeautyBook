@@ -3,94 +3,145 @@ import '@/global.css';
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
- * Sistema de diseño de BeautyBook (Etapa 9B - Fase 1: "Elegante cálido").
+ * Sistema de diseño de BeautyBook (rediseño editorial / salón de lujo).
  *
- * Paleta: crema, rosa empolvado, terracota y café oscuro.
- * Títulos: Playfair Display. Texto/UI: Inter.
- * Todos los componentes leen tokens de aquí (nunca colores "a mano").
+ * Paleta: negro carbón, crema rosado, rosa viejo.
+ * Títulos: Cormorant Garamond (ligera). Texto/UI: Manrope.
+ * Sin sombras; separación por líneas finas y mucho espacio en blanco.
  */
 
 export const Brand = {
-  terracotta: '#B85C43',
-  terracottaDark: '#9C4A35',
-  terracottaSoft: '#F6EAE6',
-  roseDust: '#D8B8AE',
-  cream: '#FBF6F1',
-  coffee: '#3B2A22',
+  charcoal: '#141414',
+  cream: '#F3E3D3',
+  rose: '#B76E79',
+  roseHover: '#A8626D',
+  onRose: '#141414',
 } as const;
+
+const lineOnDark = 'rgba(243, 227, 211, 0.2)';
+const lineOnLight = 'rgba(20, 20, 20, 0.2)';
 
 export const Colors = {
   light: {
-    text: '#3B2A22',
-    textSecondary: '#6E5C54',
-    textMuted: '#8A7A72',
-    background: '#FBF6F1',
-    surface: '#FFFDFC',
-    surfaceMuted: '#F6EFEB',
-    backgroundElement: '#F3EAE5',
-    backgroundSelected: '#ECDDD5',
-    border: '#E7D9D2',
-    brand: '#B85C43',
-    brandDark: '#9C4A35',
-    brandSoft: '#F6EAE6',
-    onBrand: '#FFFFFF',
+    text: '#141414',
+    textSecondary: 'rgba(20, 20, 20, 0.72)',
+    textMuted: 'rgba(20, 20, 20, 0.52)',
+    background: '#F3E3D3',
+    surface: '#F3E3D3',
+    surfaceMuted: '#EBD8C6',
+    backgroundElement: '#EBD8C6',
+    backgroundSelected: '#E2CFC0',
+    border: lineOnLight,
+    brand: '#B76E79',
+    brandDark: '#A8626D',
+    brandSoft: '#E9D4CA',
+    onBrand: '#141414',
     success: '#4F7A5A',
-    danger: '#B24A4A',
-    shadow: '#3B2A22',
+    danger: '#A84A4A',
+    shadow: '#141414',
+    inverseBackground: '#141414',
+    inverseText: '#F3E3D3',
+    inverseTextMuted: 'rgba(243, 227, 211, 0.72)',
+    inverseBorder: lineOnDark,
   },
   dark: {
-    text: '#F6F0EC',
-    textSecondary: '#D2C4BC',
-    textMuted: '#A99A92',
-    background: '#1B1412',
-    surface: '#251C19',
-    surfaceMuted: '#2E2320',
-    backgroundElement: '#332826',
-    backgroundSelected: '#3E2E2A',
-    border: '#433532',
-    brand: '#D88B74',
-    brandDark: '#E7A18D',
-    brandSoft: '#3C2A26',
-    onBrand: '#2A1814',
+    text: '#F3E3D3',
+    textSecondary: 'rgba(243, 227, 211, 0.78)',
+    textMuted: 'rgba(243, 227, 211, 0.56)',
+    background: '#141414',
+    surface: '#1B1B1B',
+    surfaceMuted: '#1B1B1B',
+    backgroundElement: '#222222',
+    backgroundSelected: '#2A2A2A',
+    border: lineOnDark,
+    brand: '#B76E79',
+    brandDark: '#C98993',
+    brandSoft: '#2A1F1E',
+    onBrand: '#141414',
     success: '#8BC7A0',
-    danger: '#E28A8A',
+    danger: '#D98A8A',
     shadow: '#000000',
+    inverseBackground: '#F3E3D3',
+    inverseText: '#141414',
+    inverseTextMuted: 'rgba(20, 20, 20, 0.72)',
+    inverseBorder: lineOnLight,
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 export type ThemeMode = keyof typeof Colors;
 
-/**
- * Nombres de fuentes cargadas en _layout.tsx (expo-google-fonts).
- * En web, las variables CSS de global.css ofrecen fallback.
- */
 export const FontFamilies = {
-  heading: 'PlayfairDisplay_700Bold',
-  headingSemiBold: 'PlayfairDisplay_600SemiBold',
-  body: 'Inter_400Regular',
-  bodyMedium: 'Inter_500Medium',
-  bodySemiBold: 'Inter_600SemiBold',
-  bodyBold: 'Inter_700Bold',
+  heading: 'CormorantGaramond_300Light',
+  headingRegular: 'CormorantGaramond_400Regular',
+  headingMedium: 'CormorantGaramond_500Medium',
+  headingItalic: 'CormorantGaramond_400Regular_Italic',
+  body: 'Manrope_400Regular',
+  bodyMedium: 'Manrope_500Medium',
+  bodySemiBold: 'Manrope_600SemiBold',
+  bodyBold: 'Manrope_600SemiBold',
   mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) as string,
 } as const;
 
 export const Typography = {
-  display: { fontSize: 40, lineHeight: 46, fontWeight: '700', letterSpacing: -0.6, fontFamily: FontFamilies.heading },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.3, fontFamily: FontFamilies.heading },
-  subtitle: { fontSize: 20, lineHeight: 28, fontWeight: '600', letterSpacing: -0.1, fontFamily: FontFamilies.headingSemiBold },
-  body: { fontSize: 16, lineHeight: 25, fontWeight: '400', fontFamily: FontFamilies.body },
-  bodyStrong: { fontSize: 16, lineHeight: 25, fontWeight: '600', fontFamily: FontFamilies.bodySemiBold },
-  small: { fontSize: 14, lineHeight: 21, fontWeight: '500', fontFamily: FontFamilies.bodyMedium },
-  smallBold: { fontSize: 14, lineHeight: 21, fontWeight: '700', fontFamily: FontFamilies.bodyBold },
-  caption: { fontSize: 12, lineHeight: 18, fontWeight: '500', fontFamily: FontFamilies.bodyMedium },
+  display: {
+    fontSize: 72,
+    lineHeight: 72,
+    fontWeight: '300',
+    letterSpacing: -1.5,
+    fontFamily: FontFamilies.heading,
+  },
+  title: {
+    fontSize: 44,
+    lineHeight: 48,
+    fontWeight: '300',
+    letterSpacing: -0.8,
+    fontFamily: FontFamilies.heading,
+  },
+  subtitle: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '400',
+    letterSpacing: -0.2,
+    fontFamily: FontFamilies.headingRegular,
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 27,
+    fontWeight: '400',
+    fontFamily: FontFamilies.body,
+  },
+  bodyStrong: {
+    fontSize: 16,
+    lineHeight: 27,
+    fontWeight: '600',
+    fontFamily: FontFamilies.bodySemiBold,
+  },
+  small: {
+    fontSize: 14,
+    lineHeight: 22,
+    fontWeight: '400',
+    fontFamily: FontFamilies.body,
+  },
+  smallBold: {
+    fontSize: 14,
+    lineHeight: 22,
+    fontWeight: '600',
+    fontFamily: FontFamilies.bodySemiBold,
+  },
+  caption: {
+    fontSize: 13,
+    lineHeight: 20,
+    fontWeight: '500',
+    fontFamily: FontFamilies.bodyMedium,
+  },
   overline: {
-    fontSize: 11,
-    lineHeight: 16,
-    fontWeight: '700',
-    letterSpacing: 1.6,
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '600',
+    letterSpacing: 2.4,
     textTransform: 'uppercase',
-    fontFamily: FontFamilies.bodyBold,
+    fontFamily: FontFamilies.bodySemiBold,
   },
 } as const satisfies Record<string, TextStyle>;
 
@@ -104,15 +155,15 @@ export const Spacing = {
   xl: 24,
   xxl: 32,
   xxxl: 48,
-  huge: 64,
+  huge: 72,
 } as const;
 
 export const Radius = {
-  sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 28,
-  pill: 999,
+  sm: 0,
+  md: 0,
+  lg: 0,
+  xl: 0,
+  pill: 0,
 } as const;
 
 export const BorderWidth = {
@@ -121,44 +172,44 @@ export const BorderWidth = {
 
 export const Shadows = {
   card: Platform.select<ViewStyle>({
-    web: { boxShadow: '0 4px 20px rgba(59, 42, 34, 0.06)' },
+    web: { boxShadow: 'none' } as ViewStyle,
     default: {
-      shadowColor: '#3B2A22',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.07,
-      shadowRadius: 16,
-      elevation: 2,
+      shadowColor: 'transparent',
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0,
+      shadowRadius: 0,
+      elevation: 0,
     },
   }) as ViewStyle,
   floating: Platform.select<ViewStyle>({
-    web: { boxShadow: '0 10px 28px rgba(59, 42, 34, 0.12)' },
+    web: { boxShadow: 'none' } as ViewStyle,
     default: {
-      shadowColor: '#3B2A22',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.12,
-      shadowRadius: 24,
-      elevation: 6,
+      shadowColor: 'transparent',
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0,
+      shadowRadius: 0,
+      elevation: 0,
     },
   }) as ViewStyle,
 } as const;
 
 export const Fonts = Platform.select({
   ios: {
-    sans: 'Inter_400Regular',
-    serif: 'PlayfairDisplay_700Bold',
-    rounded: 'Inter_500Medium',
+    sans: 'Manrope_400Regular',
+    serif: 'CormorantGaramond_300Light',
+    rounded: 'Manrope_500Medium',
     mono: 'ui-monospace',
   },
   android: {
-    sans: 'Inter_400Regular',
-    serif: 'PlayfairDisplay_700Bold',
-    rounded: 'Inter_500Medium',
+    sans: 'Manrope_400Regular',
+    serif: 'CormorantGaramond_300Light',
+    rounded: 'Manrope_500Medium',
     mono: 'monospace',
   },
   default: {
-    sans: 'Inter_400Regular',
-    serif: 'PlayfairDisplay_700Bold',
-    rounded: 'Inter_500Medium',
+    sans: 'Manrope_400Regular',
+    serif: 'CormorantGaramond_300Light',
+    rounded: 'Manrope_500Medium',
     mono: 'monospace',
   },
   web: {
@@ -169,5 +220,5 @@ export const Fonts = Platform.select({
   },
 })!;
 
-export const MaxContentWidth = 720;
+export const MaxContentWidth = 1280;
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
